@@ -1,7 +1,9 @@
-# Préstamos S/U
+# Kuota
 
-App nativa de Android, hecha en Rust, para llevar tus préstamos: a quién le prestaste, cuánto te
+Gestor de préstamos para Android, hecho en Rust: a quién le prestaste, cuánto te
 falta cobrar y cuánto has ganado. Funciona sin internet, con los datos dentro del teléfono.
+
+**[Descargar la app](https://4lexzx.github.io/Kuota/)** (Android 8 o más nuevo)
 
 - **Préstamos** con cuotas por día, semana, 15 o 30 días, o con pagos libres, con o sin interés.
   Siempre se ve el capital, el interés y el total.
@@ -13,8 +15,10 @@ falta cobrar y cuánto has ganado. Funciona sin internet, con los datos dentro d
 - **Cuenta opcional**: con Google o con un correo, los datos se guardan solos en la nube y
   vuelven al cambiar de celular.
 - Copias de seguridad y exportación a Excel.
+- **Actualizaciones** desde la misma app: avisa cuando hay una versión nueva y la instala encima, sin perder datos.
 
-El código y las instrucciones para crear el APK están en [app/](app/README.md).
+El código y las instrucciones para crear el APK están en [app/](app/README.md). La página de descarga está en `web/`; se publica
+sola al subir cambios, y ofrece siempre el APK de la última versión publicada en Releases.
 
 **En este repositorio no hay datos de clientes.** Viven en tu teléfono y, si creas una cuenta, en
 tu proyecto de Firebase.

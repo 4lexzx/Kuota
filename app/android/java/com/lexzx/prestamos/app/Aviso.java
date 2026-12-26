@@ -25,6 +25,9 @@ public final class Aviso extends BroadcastReceiver {
 
     static native String texto(String carpeta, boolean repaso);
 
+    /** La versión publicada, si es más nueva que esta. */
+    static native String novedad();
+
     private static SharedPreferences memoria(Context c) {
         return c.getSharedPreferences("avisos", Context.MODE_PRIVATE);
     }
@@ -82,6 +85,7 @@ public final class Aviso extends BroadcastReceiver {
                 } else {
                     quitar(c);
                 }
+                buscarVersion(c);
             } finally {
                 fin.finish();
             }
@@ -89,7 +93,33 @@ public final class Aviso extends BroadcastReceiver {
     }
 
     static void quitar(Context c) {
-        c.getSystemService(NotificationManager.class).cancel(1);
+        NotificationManager m = c.getSystemService(NotificationManager.class);
+        m.cancel(1);
+        m.cancel(2);
+    }
+
+    /** Mira una vez al día, y de cada versión avisa una sola vez. */
+    private static void buscarVersion(Context c) {
+        long hoy = System.currentTimeMillis() / 86400000L;
+        if (memoria(c).getLong("mirado", 0) == hoy) {
+            return;
+        }
+        String v = novedad();
+        memoria(c).edit().putLong("mirado", hoy).apply();
+        if (v == null || v.equals(memoria(c).getString("avisada", null))) {
+            return;
+        }
+        memoria(c).edit().putString("avisada", v).apply();
+        NotificationManager m = c.getSystemService(NotificationManager.class);
+        m.createNotificationChannel(new NotificationChannel("versiones", "Versiones nuevas", NotificationManager.IMPORTANCE_DEFAULT));
+        m.notify(2, new Notification.Builder(c, "versiones")
+                .setSmallIcon(R.drawable.marca_blanca)
+                .setColor(0xFF0A7F55)
+                .setContentTitle("Hay una versión nueva de Kuota")
+                .setContentText("Toca para actualizar. Tus datos se quedan como están.")
+                .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, Principal.class), PendingIntent.FLAG_IMMUTABLE))
+                .setAutoCancel(true)
+                .build());
     }
 
     private static void mostrar(Context c, String t) {

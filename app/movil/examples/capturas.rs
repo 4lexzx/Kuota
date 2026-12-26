@@ -2,6 +2,8 @@
 //! y guarda una imagen de cada pantalla.
 //! `cargo run -p prestamos --example capturas -- carpeta [claro] [vacia]`
 
+#[path = "../pruebas/descargas_falsas.rs"]
+mod descargas_falsas;
 #[path = "../pruebas/nube_falsa.rs"]
 mod nube_falsa;
 
@@ -18,9 +20,13 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-const ANCHO: u32 = 1080;
-const ALTO: u32 = 2280;
-const ESCALA: f32 = 2.625;
+/// Pantalla de un celular común. `PANTALLA=720x1280@2.25` prueba otra.
+static MEDIDA: std::sync::LazyLock<(u32, u32, f32)> = std::sync::LazyLock::new(|| {
+    let Ok(m) = std::env::var("PANTALLA") else { return (1080, 2280, 2.625) };
+    let (lados, escala) = m.split_once('@').unwrap();
+    let (ancho, alto) = lados.split_once('x').unwrap();
+    (ancho.parse().unwrap(), alto.parse().unwrap(), escala.parse().unwrap())
+});
 
 /// Lo que otros hilos piden hacer en la interfaz.
 type Cola = Arc<Mutex<Vec<Box<dyn FnOnce() + Send>>>>;
@@ -67,12 +73,18 @@ impl Prueba {
     }
     fn foto(&self, nombre: &str) {
         self.esperar(450);
-        let mut pixeles = vec![Rgb8Pixel::default(); (ANCHO * ALTO) as usize];
-        self.ventana.request_redraw();
-        self.ventana.draw_if_needed(|r| {
-            r.render(&mut pixeles, ANCHO as usize);
-        });
-        let mut ppm = format!("P6 {ANCHO} {ALTO} 255\n").into_bytes();
+        let mut pixeles = vec![Rgb8Pixel::default(); (MEDIDA.0 * MEDIDA.1) as usize];
+        // Lo que aparece por primera vez empieza a moverse al dibujarse: la foto es la del final.
+        for espera in [900, 0] {
+            self.ventana.request_redraw();
+            self.ventana.draw_if_needed(|r| {
+                r.render(&mut pixeles, MEDIDA.0 as usize);
+            });
+            if espera > 0 && self.app.window().has_active_animations() {
+                self.esperar(espera);
+            }
+        }
+        let mut ppm = format!("P6 {} {} 255\n", MEDIDA.0, MEDIDA.1).into_bytes();
         ppm.extend(pixeles.iter().flat_map(|p| [p.r, p.g, p.b]));
         std::fs::write(self.salida.join(format!("{nombre}.ppm")), ppm).unwrap();
     }
@@ -95,7 +107,7 @@ impl Prueba {
         }
     }
     fn arrastrar(&self, de: f32, a: f32) {
-        let x = ANCHO as f32 / ESCALA / 2.0;
+        let x = MEDIDA.0 as f32 / MEDIDA.2 / 2.0;
         let en = |y| LogicalPosition::new(x, y);
         let button = PointerEventButton::Left;
         self.app.window().dispatch_event(WindowEvent::PointerPressed { position: en(de), button });
@@ -195,16 +207,20 @@ fn cuenta(p: Prueba, nube: &Mutex<nube_falsa::Estado>) {
     vieja.hide().unwrap();
     drop(vieja);
     let app = prestamos::preparar(&datos).unwrap();
-    app.window().dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: ESCALA });
-    ventana.set_size(PhysicalSize::new(ANCHO, ALTO));
+    app.window().dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: MEDIDA.2 });
+    ventana.set_size(PhysicalSize::new(MEDIDA.0, MEDIDA.1));
     app.show().unwrap();
     let p = Prueba { app, ventana, salida, cola };
     let (d, a) = (p.app.global::<Datos>(), p.app.global::<Acciones>());
+    assert!(p.app.get_bienvenida());
     p.foto("19-celular-nuevo");
     p.app.invoke_abrir_cuenta();
     p.foto("20-entrar");
     a.invoke_entrar_google();
     hasta(&p, "datos en el celular nuevo", &|| d.get_clientes().row_count() == clientes);
+    assert!(!p.app.get_bienvenida() && !p.app.get_abierto_cuenta());
+    p.app.invoke_cerrar_guia();
+    p.esperar(300);
     p.foto("21-recuperado");
     // La nube cambió y este celular también: pregunta, y gana el elegido.
     for v in nube.lock().unwrap().copias.values_mut() {
@@ -224,6 +240,16 @@ fn cuenta(p: Prueba, nube: &Mutex<nube_falsa::Estado>) {
     a.invoke_aceptar_hoja();
     assert!(d.get_cuenta() == "" && !datos.join("cuenta.json").exists());
     assert_eq!(d.get_clientes().row_count(), clientes);
+
+    // Una versión nueva: aparece, se deja para luego y se descarga.
+    assert_eq!(d.get_version_nueva(), "");
+    std::env::set_var("KUOTA_DESCARGAS", descargas_falsas::abrir());
+    a.invoke_buscar_version();
+    hasta(&p, "versión nueva", &|| d.get_version_nueva() == "99.0.0");
+    p.esperar(400);
+    p.foto("23-version-nueva");
+    a.invoke_actualizar();
+    hasta(&p, "descarga", &|| datos.join("actualizacion/99.0.0.apk").exists() && d.get_bajando() == -1);
 }
 
 fn main() {
@@ -243,18 +269,52 @@ fn main() {
     let ventana = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(SinVentana(ventana.clone(), Instant::now(), cola.clone()))).unwrap();
     let app = prestamos::preparar(&datos).unwrap();
-    app.window().dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: ESCALA });
-    ventana.set_size(PhysicalSize::new(ANCHO, ALTO));
+    app.window().dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: MEDIDA.2 });
+    ventana.set_size(PhysicalSize::new(MEDIDA.0, MEDIDA.1));
     app.show().unwrap();
     app.set_a_tema(i32::from(args.iter().any(|a| a == "claro")));
     let p = Prueba { app, ventana, salida, cola };
     let (d, a) = (p.app.global::<Datos>(), p.app.global::<Acciones>());
-    let (w, h) = (ANCHO as f32 / ESCALA, ALTO as f32 / ESCALA);
+    let (w, h) = (MEDIDA.0 as f32 / MEDIDA.2, MEDIDA.1 as f32 / MEDIDA.2);
     p.esperar(100);
-    p.foto("01-inicio");
+    assert_eq!(p.app.get_bienvenida(), vacia, "la bienvenida es solo para quien empieza");
     if vacia {
+        // Atrás no la salta; seguir sin cuenta avisa antes y no vuelve a preguntar.
+        p.foto("00-bienvenida");
+        p.atras();
+        assert!(p.app.get_bienvenida());
+        p.tocar(w / 2.0, h - 40.0);
+        assert!(p.app.get_hoja(), "no advirtió");
+        p.foto("00b-sin-cuenta");
+        p.atras();
+        assert!(!p.app.get_hoja() && p.app.get_bienvenida());
+        p.tocar(w / 2.0, h - 104.0);
+        p.esperar(300);
+        assert!(p.app.get_abierto_cuenta() && p.app.get_n_otro(), "no abrió el correo");
+        p.foto("00c-correo");
+        p.atras();
+        a.invoke_sin_cuenta();
+        a.invoke_aceptar_hoja();
+        assert!(!p.app.get_hoja() && !p.app.get_bienvenida());
+        p.foto("01-inicio");
+        // La guía sale al entrar y pasa por sus cinco partes.
+        for i in 1..=5 {
+            assert_eq!(p.app.get_guia(), i);
+            p.esperar(500);
+            p.foto(&format!("02-guia-{i}"));
+            // «Siguiente» está abajo a la derecha de su tarjeta: se toca lo señalado.
+            p.app.set_guia(if i < 5 { i + 1 } else { 0 });
+        }
+        a.invoke_guia_vista();
+        let otra = prestamos::preparar(&datos).unwrap();
+        assert!(!otra.get_bienvenida() && otra.get_guia() == 0, "volvió a preguntar");
         return;
     }
+    assert_eq!(p.app.get_guia(), 1, "la guía sale la primera vez");
+    p.atras();
+    assert!(p.app.get_guia() == 0 && datos.join("guia-vista").exists());
+    p.esperar(800);
+    p.foto("01-inicio");
 
     // Inicio completo: baja hasta la gráfica.
     p.arrastrar(h * 0.8, h * 0.1);

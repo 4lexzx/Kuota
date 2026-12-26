@@ -496,6 +496,13 @@ export component TuDinero inherits VerticalLayout {
     in property <float> p-ganancia;
     in property <bool> abre;
     property <color> tono-libre: #7fb3a0;
+    // Al abrir, la barra se llena; al cambiar algo, se acomoda.
+    property <float> crece: 0;
+    init => { self.crece = 1; }
+    animate crece { duration: 650ms; delay: 100ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+    property <float> hasta-calle: root.p-calle;
+    property <float> hasta-libre: root.p-calle + root.p-libre;
+    animate hasta-calle, hasta-libre { duration: 350ms; easing: ease-out; }
     HorizontalLayout {
         Text { text: "Tu dinero"; color: Tema.marca-tenue; font-size: 15px; horizontal-stretch: 1; }
         if root.abre: VerticalLayout { alignment: center; Icono { trazo: Iconos.adelante; tono: Tema.marca-tenue; lado: 18px; grosor: 2.4px; } }
@@ -507,9 +514,15 @@ export component TuDinero inherits VerticalLayout {
         border-radius: 6px;
         clip: true;
         background: #ffffff20;
-        Rectangle { x: 0; width: parent.width * root.p-calle; background: white; }
-        Rectangle { x: parent.width * root.p-calle; width: parent.width * root.p-libre; background: root.tono-libre; }
-        Rectangle { x: parent.width * (root.p-calle + root.p-libre); width: parent.width * root.p-ganancia; background: Tema.menta; }
+        Rectangle {
+            x: 0;
+            width: parent.width * root.crece;
+            clip: true;
+            property <length> todo: parent.width;
+            Rectangle { x: 0; width: parent.todo * (root.p-calle + root.p-libre + root.p-ganancia); background: Tema.menta; }
+            Rectangle { x: 0; width: parent.todo * root.hasta-libre; background: root.tono-libre; }
+            Rectangle { x: 0; width: parent.todo * root.hasta-calle; background: white; }
+        }
     }
     Rectangle { height: 12px; }
     HorizontalLayout {
@@ -561,7 +574,11 @@ export component Grafica inherits Rectangle {
         if root.tocada == i: Rectangle { y: 0; height: root.alto; background: Tema.hundido; border-radius: 4px; }
         if c.alto > 0: Rectangle {
             width: min(26px, max(3px, parent.width * 0.62));
-            height: max(3px, root.alto * c.alto);
+            // Las barras suben una tras otra.
+            property <float> crece: 0;
+            init => { self.crece = 1; }
+            animate crece { duration: 380ms; delay: i * 12ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+            height: max(3px, root.alto * c.alto * self.crece);
             y: root.alto - self.height;
             border-top-left-radius: min(6px, self.width / 3);
             border-top-right-radius: min(6px, self.width / 3);
@@ -575,7 +592,8 @@ export component Grafica inherits Rectangle {
             width: 40px;
             text: c.nombre;
             color: c.marcada ? Tema.tinta : Tema.tenue;
-            font-size: 11px;
+            // Los doce meses caben también en una pantalla angosta.
+            font-size: root.datos.length <= 12 ? min(11px, root.paso * 0.5) : 11px;
             font-weight: c.marcada ? 700 : 400;
             horizontal-alignment: center;
         }

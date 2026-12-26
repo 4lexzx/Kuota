@@ -2,6 +2,7 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="respaldos/" />
+        <exclude domain="file" path="actualizacion/" />
         <exclude domain="file" path="anterior.db" />
         <exclude domain="file" path="cuenta.json" />
         <exclude domain="file" path="nube-bajada.db" />
@@ -9,6 +10,7 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="respaldos/" />
+        <exclude domain="file" path="actualizacion/" />
         <exclude domain="file" path="anterior.db" />
         <exclude domain="file" path="cuenta.json" />
         <exclude domain="file" path="nube-bajada.db" />

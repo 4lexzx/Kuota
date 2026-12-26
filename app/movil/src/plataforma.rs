@@ -58,6 +58,9 @@ mod interno {
     pub fn avisos(activos: bool) {
         llamar("avisos", &[], Some(activos));
     }
+    pub fn instalar(ruta: &Path) {
+        llamar("instalar", &[&ruta.to_string_lossy()], None);
+    }
     pub fn vibrar() {
         llamar("vibrar", &[], None);
     }
@@ -94,6 +97,18 @@ mod interno {
         crate::control::en_pantalla(move |c| c.google_respondio(ficha.ok_or(fallo.unwrap_or_default())));
     }
 
+    #[no_mangle]
+    extern "system" fn Java_com_lexzx_prestamos_app_Principal_alInstalar(mut env: JNIEnv, _: JClass, fallo: JString) {
+        let fallo = texto(&mut env, &fallo).unwrap_or_default();
+        crate::control::en_pantalla(move |c| c.no_se_instalo(&fallo));
+    }
+
+    #[no_mangle]
+    extern "system" fn Java_com_lexzx_prestamos_app_Aviso_novedad(env: JNIEnv, _: JClass) -> jstring {
+        let v = crate::actualizar::nueva().ok().flatten();
+        v.and_then(|v| env.new_string(v).ok()).map_or(std::ptr::null_mut(), JString::into_raw)
+    }
+
     /// Texto del recordatorio ("título\ncuerpo"), con la app cerrada.
     #[no_mangle]
     extern "system" fn Java_com_lexzx_prestamos_app_Aviso_texto(mut env: JNIEnv, _: JClass, carpeta: JString, repaso: jni::sys::jboolean) -> jstring {
@@ -123,6 +138,9 @@ mod interno {
     }
     pub fn avisos(_: bool) {}
     pub fn vibrar() {}
+    pub fn instalar(ruta: &Path) {
+        println!("instalar {}", ruta.display());
+    }
     pub fn sonar(_: &str) {}
 }
 

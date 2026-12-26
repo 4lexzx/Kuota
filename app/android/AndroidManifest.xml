@@ -5,9 +5,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
-        android:label="Préstamos S/U"
+        android:label="Kuota"
         android:icon="@mipmap/icono"
         android:theme="@style/Tema"
         android:allowBackup="true"
@@ -31,6 +32,7 @@
             </intent-filter>
         </activity>
 
+        <receiver android:name=".Instalar" android:exported="false" />
         <receiver android:name=".Aviso" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

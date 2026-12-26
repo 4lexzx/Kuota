@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuota: gestor de préstamos y cobros para Android</title>
+<meta name="description" content="App de Android para anotar a quién le prestaste, saber a quién cobrarle hoy y ver cuánto has ganado. Funciona sin internet.">
+<meta name="theme-color" content="#0c4e3a">
+<link rel="canonical" href="https://4lexzx.github.io/Kuota/">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilos.css">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:title" content="Kuota, gestor de préstamos y cobros">
+<meta property="og:description" content="Lo que prestas, lo que cobras y lo que ganas, en tu celular.">
+<meta property="og:url" content="https://4lexzx.github.io/Kuota/">
+<meta property="og:image" content="https://4lexzx.github.io/Kuota/compartir.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<header class="portada">
+  <div class="ancho">
+    <div class="barra">
+      <a class="marca" href="./"><svg viewBox="140 60 232 392" aria-hidden="true"><path fill="#6ff0b8" d="M363 70.67A150 150 0 0 0 213 330.48Z"/><path fill="#fff" d="M299 181.52A150 150 0 0 1 149 441.33Z"/></svg>Kuota</a>
+      <nav aria-label="Secciones"><a href="#funciones">Funciones</a><a href="#pantallas">Pantallas</a><a href="#instalar">Instalar</a><a href="#preguntas">Preguntas</a></nav>
+    </div>
+    <div class="cuerpo">
+      <div class="texto">
+        <h1>Tú prestas. <span>La app lleva la cuenta.</span></h1>
+        <p>Anota a quién le prestaste, mira a quién cobrarle hoy y cuánto has ganado.</p>
+        <a class="boton claro" href="https://github.com/4lexzx/Kuota/releases/latest/download/Kuota.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Descargar para Android</a>
+        <small>Android 8 o más nuevo · 21&nbsp;MB · Funciona sin internet</small>
+      </div>
+      <div class="celular"><img src="capturas/inicio.webp" width="540" height="1140" alt="Pantalla de inicio: tu dinero dividido en prestado, libre y ganancia, y los cobros de hoy" fetchpriority="high"></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="funciones"><div class="ancho">
+  <div class="apartado">
+    <div class="texto">
+      <h2>A quién cobrarle hoy</h2>
+      <p>Lo de hoy va separado de lo atrasado y de lo que viene. Tocas Cobrar y queda anotado; si te equivocas, tocas Deshacer.</p>
+      <ul>
+        <li><b>Todo</b>, si te pagó la cuota completa</li>
+        <li><b>Una parte</b>, si te dio menos: el resto queda para otra fecha</li>
+        <li><b>Aplazar</b>, si hoy no puede</li>
+      </ul>
+    </div>
+    <div class="par"><div class="celular"><img src="capturas/cobros.webp" width="540" height="1140" alt="Lista de cobros: atrasados y de hoy, cada uno con su botón Cobrar" loading="lazy"></div><div class="celular"><img src="capturas/una-parte.webp" width="540" height="1140" alt="Cobro de una parte de la cuota, con la fecha para el resto" loading="lazy"></div></div>
+  </div>
+  <div class="apartado volteado">
+    <div class="texto">
+      <h2>Cuánto has ganado de verdad</h2>
+      <p>El capital que vuelve y el interés que ganas se cuentan aparte, así sabes qué parte es tuya y qué parte es para volver a prestar.</p>
+      <ul>
+        <li>Por <b>semana, mes, año</b> o los días que elijas</li>
+        <li>Lo que tienes <b>prestado</b> y lo que tienes <b>libre</b></li>
+        <li>Si sacas dinero, te recuerda <b>reponerlo</b></li>
+      </ul>
+    </div>
+    <div class="par"><div class="celular"><img src="capturas/ganancias.webp" width="540" height="1140" alt="Gráfica del interés ganado en cada mes del año" loading="lazy"></div><div class="celular"><img src="capturas/capital.webp" width="540" height="1140" alt="Capital prestado, libre y ganancia, con botones para meter y sacar dinero" loading="lazy"></div></div>
+  </div>
+  <div class="apartado">
+    <div class="texto">
+      <h2>Cada cliente con lo suyo</h2>
+      <p>Los que te deben van arriba y los que ya terminaron, aparte. Entra a cualquiera y ves cuánto le prestaste, cuánto pagó y cuánto le falta.</p>
+      <ul>
+        <li>Préstamos <b>activos</b> y <b>culminados</b> por separado</li>
+        <li>Cuotas por <b>día, semana, 15 o 30 días</b>, o pagos libres</li>
+        <li><b>Recordatorios</b> durante el día si te falta cobrar</li>
+      </ul>
+    </div>
+    <div class="par"><div class="celular"><img src="capturas/clientes.webp" width="540" height="1140" alt="Lista de clientes con préstamo activo y culminados" loading="lazy"></div><div class="celular"><img src="capturas/prestamo.webp" width="540" height="1140" alt="Un préstamo con su tabla de capital, interés y total" loading="lazy"></div></div>
+  </div>
+</div></section>
+
+<section style="padding-top:0"><div class="ancho">
+  <div class="ejemplo">
+    <div class="texto">
+      <h2>Haz la prueba</h2>
+      <p>Así arma las cuotas la app. Tú pones el interés, o lo dejas en cero.</p>
+      <div class="control"><label for="monto">Prestas</label><output id="v-monto" for="monto" class="num">S/ 500</output><input id="monto" type="range" min="100" max="5000" step="50" value="500"></div>
+      <div class="control"><label for="semanas">Durante</label><output id="v-semanas" for="semanas" class="num">8 semanas</output><input id="semanas" type="range" min="1" max="24" value="8"></div>
+      <div class="control"><label for="tasa">Interés por semana</label><output id="v-tasa" for="tasa" class="num">5%</output><input id="tasa" type="range" min="0" max="10" step="0.5" value="5"></div>
+    </div>
+    <div class="resultado num">
+      <p id="r-titulo">8 cuotas de</p>
+      <strong id="r-cuota">S/ 87.50</strong>
+      <div id="barra" aria-hidden="true"></div>
+      <dl>
+        <div><dt><i></i>Capital</dt><dd id="r-capital">S/ 500.00</dd></div>
+        <div><dt><i class="menta"></i>Interés</dt><dd id="r-interes">S/ 200.00</dd></div>
+        <div class="total"><dt>Te pagan en total</dt><dd id="r-total">S/ 700.00</dd></div>
+      </dl>
+    </div>
+  </div>
+</div></section>
+
+<section id="pantallas" class="galeria">
+  <div class="ancho cabeza"><h2>Más pantallas</h2>
+    <div class="flechas"><button id="antes" type="button" aria-label="Pantallas anteriores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button id="despues" type="button" aria-label="Más pantallas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  </div>
+  <ul id="tira" class="tira" tabindex="0" aria-label="Capturas de la app">
+    <li><div class="celular"><img src="capturas/nuevo.webp" width="540" height="1140" alt="Nuevo préstamo" loading="lazy"></div><h3>Nuevo préstamo</h3><p>Escribes el monto y las cuotas, y ves al momento cuánto te van a pagar.</p></li>
+    <li><div class="celular"><img src="capturas/calendario.webp" width="540" height="1140" alt="Calendario" loading="lazy"></div><h3>Calendario</h3><p>Qué días te toca cobrar y cuánto suma cada uno.</p></li>
+    <li><div class="celular"><img src="capturas/historial.webp" width="540" height="1140" alt="Historial" loading="lazy"></div><h3>Historial</h3><p>Todo lo que entró y salió, día por día.</p></li>
+    <li><div class="celular"><img src="capturas/familiar.webp" width="540" height="1140" alt="Préstamo sin interés" loading="lazy"></div><h3>Préstamo sin interés</h3><p>Para la familia: te pagan lo que puedan, cuando puedan.</p></li>
+    <li><div class="celular"><img src="capturas/prestamo.webp" width="540" height="1140" alt="Detalle del préstamo" loading="lazy"></div><h3>Detalle del préstamo</h3><p>Capital, interés y total: lo prestado, lo pagado y lo que falta.</p></li>
+    <li><div class="celular"><img src="capturas/ajustes.webp" width="540" height="1140" alt="Ajustes" loading="lazy"></div><h3>Ajustes</h3><p>Tu interés, colores claros u oscuros, recordatorios y copias.</p></li>
+  </ul>
+</section>
+
+<section class="datos"><div class="ancho">
+  <h2>Tú decides dónde quedan tus datos</h2>
+  <div class="dos">
+    <div><h3>Con cuenta</h3><p>Entras con Google o con cualquier correo. Cada cambio se guarda solo en la nube, y si cambias o pierdes el celular, entras otra vez y sigue todo ahí.</p></div>
+    <div><h3>Sin cuenta</h3><p>Tus datos quedan solo en tu celular. Si lo pierdes o borras la app, no se pueden recuperar, salvo que hayas guardado una copia. Puedes crear la cuenta después, sin perder nada.</p></div>
+  </div>
+</div></section>
+
+<section id="instalar"><div class="ancho instalar">
+  <div>
+    <h2>Instálala en un minuto</h2>
+    <a class="boton" href="https://github.com/4lexzx/Kuota/releases/latest/download/Kuota.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Descargar la app</a>
+    <small>Abre esta página en el celular donde la vas a usar.</small>
+  </div>
+  <ol class="pasos">
+    <li><h3>Descarga y abre el archivo</h3><p>Se llama <b>Kuota.apk</b> y queda en Descargas.</p></li>
+    <li><h3>Dale permiso a tu navegador</h3><p>La app no está en Play Store, así que Android te preguntará si confías en el navegador para instalarla. Acepta y vuelve atrás. También puede ofrecerte analizarla antes.</p></li>
+    <li><h3>Entra y anota tu primer préstamo</h3><p>Usa Google, tu correo, o continúa sin cuenta. Una guía corta te enseña dónde está cada cosa.</p></li>
+  </ol>
+</div></section>
+
+<section id="preguntas" class="preguntas"><div class="ancho">
+  <h2>Preguntas</h2>
+  <div class="lista">
+    <details><summary>¿Hay versión para iPhone?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>No. Por ahora solo para celulares Android 8 o más nuevos, de 64 bits. Casi todos los de los últimos años lo son.</p></details>
+    <details><summary>¿Funciona sin internet?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Sí. Prestar, cobrar y ver tus ganancias funciona sin conexión. Solo hace falta internet para entrar a tu cuenta y guardar la copia en la nube.</p></details>
+    <details><summary>¿Cómo la actualizo?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>No tienes que hacer nada: cuando sale una versión nueva, la app te avisa. Tocas Actualizar, confirmas en Instalar y sigue todo como estaba, con tus datos. No borres la app antes.</p></details>
+    <details><summary>¿Quién puede ver mis datos?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Sin cuenta, no salen de tu celular. Con cuenta, se guarda una copia en Firebase, un servicio de Google: las demás cuentas no pueden abrirla, y el administrador de la app tiene acceso al servidor donde está.</p></details>
+    <details><summary>¿Y si cambio de celular?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Instala la app en el nuevo y entra con la misma cuenta: tus préstamos vuelven solos. Si no usas cuenta, guarda una copia desde Ajustes y ábrela en el nuevo.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="ancho"><span>Kuota</span><span>Las capturas usan nombres y montos inventados.</span><a href="https://github.com/4lexzx/Kuota">Código en GitHub</a></div></footer>
+<script src="pagina.js" defer></script>
+</body>
+</html>

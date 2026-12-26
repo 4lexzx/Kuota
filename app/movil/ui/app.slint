@@ -71,6 +71,9 @@ export global Datos {
     in property <string> cuenta;
     in property <string> cuenta-estado;
     in property <bool> cuenta-mal;
+    // Si hay una versión más nueva, y por qué porcentaje va su descarga (-1: no baja).
+    in property <string> version-nueva;
+    in property <int> bajando: -1;
 }
 
 export global Acciones {
@@ -125,6 +128,10 @@ export global Acciones {
     callback olvide();
     callback salir();
     callback sincronizar();
+    callback sin-cuenta();
+    callback guia-vista();
+    callback buscar-version();
+    callback actualizar();
 }
 
 component VerMas inherits Toque {
@@ -509,6 +516,11 @@ component VistaInicio inherits Flickable {
     // 0 ganancias, 1 capital, 2 historial
     callback dinero(int);
     callback cuenta();
+    // Para que la guía sepa dónde señalar.
+    out property <Point> en-dinero: dinero-toque.absolute-position;
+    out property <length> alto-dinero: dinero-toque.height;
+    out property <Point> en-prestar: prestar-toque.absolute-position;
+    out property <length> ancho-prestar: prestar-toque.width;
     content-width: self.width;
     content-height: max(self.height, todo.preferred-height);
     todo := VerticalLayout {
@@ -536,7 +548,7 @@ component VistaInicio inherits Flickable {
                     }
                 }
                 Rectangle { height: 12px; }
-                Toque {
+                dinero-toque := Toque {
                     border-radius: 14px;
                     brillo: white;
                     accessible-role: button;
@@ -557,7 +569,7 @@ component VistaInicio inherits Flickable {
                 Rectangle { height: 16px; }
                 HorizontalLayout {
                     spacing: 6px;
-                    Atajo { icono: Iconos.mas; texto: "Prestar"; fuerte: true; tocado => { Acciones.nuevo-prestamo(0); } }
+                    prestar-toque := Atajo { icono: Iconos.mas; texto: "Prestar"; fuerte: true; tocado => { Acciones.nuevo-prestamo(0); } }
                     Atajo { icono: Iconos.baja; texto: "Meter"; tocado => { Acciones.meter-capital(); } }
                     Atajo { icono: Iconos.sube; texto: "Sacar"; activo: !Datos.dinero.vacio; opacity: self.activo ? 1 : 0.45; tocado => { Acciones.sacar-capital(); } }
                     Atajo { icono: Iconos.reloj; texto: "Historial"; tocado => { root.dinero(2); } }
@@ -571,7 +583,7 @@ component VistaInicio inherits Flickable {
             Titulo { text: "Empieza aquí"; font-size: 20px; }
             Tarjeta { VerticalLayout {
                 if Datos.nube && Datos.cuenta == "": Renglon { icono: Iconos.persona; texto: "Entrar a mi cuenta"; detalle: "Si ya usabas la app en otro celular"; tocado => { root.cuenta(); } }
-                Renglon { icono: Iconos.cargar; texto: "Traer mis datos"; detalle: "De la app anterior o de una copia"; ultimo: true; tocado => { Acciones.importar(); } }
+                Renglon { icono: Iconos.cargar; texto: "Traer mis datos"; detalle: "De una copia guardada"; ultimo: true; tocado => { Acciones.importar(); } }
             } }
             if Datos.cuenta != "" && Datos.cuenta-estado != "": Nota { text: Datos.cuenta-estado; }
         }
@@ -874,7 +886,7 @@ component VistaDinero inherits VerticalLayout {
 }
 
 export component App inherits Window {
-    title: "Préstamos S/U";
+    title: "Kuota";
     preferred-width: 400px;
     preferred-height: 860px;
     default-font-size: 16px;
@@ -902,6 +914,16 @@ export component App inherits Window {
     in-out property <bool> form-cliente;
     in-out property <bool> hoja;
     in-out property <bool> abierto-cuenta;
+    // Lo primero al instalar: entrar, o seguir sin cuenta.
+    in-out property <bool> bienvenida;
+    // Paso de la guía que se ve; 0 es cerrada.
+    in-out property <int> guia;
+    property <int> guia-vista: 1;
+    changed guia => { if (guia != 0) { guia-vista = guia; } }
+    public function empezar-guia() { ir-a(0); v-inicio.content-y = 0px; aviso-visible = false; guia = 1; }
+    public function cerrar-guia() { guia = 0; Acciones.guia-vista(); }
+    // La versión nueva se dejó para después; al abrir otra vez, vuelve a salir.
+    in-out property <bool> luego;
 
     // Entrar o crear cuenta. n-modo: 0 entrar, 1 crear
     in-out property <int> n-modo;
@@ -1016,10 +1038,12 @@ export component App inherits Window {
     // Devuelve si había algo que cerrar; si no, el sistema cierra la app.
     public function volver() -> bool {
         if (menu != 0) { menu = 0; return true; }
+        if (guia != 0 && !hoja) { cerrar-guia(); return true; }
         if (hoja) { hoja = false; foco.focus(); return true; }
         if (form-cliente) { form-cliente = false; foco.focus(); return true; }
         if (form-prestamo) { form-prestamo = false; foco.focus(); return true; }
         if (abierto-cuenta) { abierto-cuenta = false; n-clave = ""; foco.focus(); return true; }
+        if (bienvenida) { return false; }
         if (abierto-ajustes) { abierto-ajustes = false; foco.focus(); return true; }
         if (abierto-prestamo) { abierto-prestamo = false; foco.focus(); return true; }
         if (abierto-cliente) { abierto-cliente = false; foco.focus(); return true; }
@@ -1044,7 +1068,11 @@ export component App inherits Window {
                 visible: root.pestana == 0;
                 arriba: root.arriba;
                 height: parent.height - barra.height;
-                y: 0;
+                // Cada apartado sube un poco al entrar. Con `changed` la
+                // posición se calcula también mientras está oculto.
+                y: root.pestana == 0 ? 0px : 18px;
+                animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+                changed y => { }
                 ir(i) => { root.modo-cobros = 0; root.pestana = i; }
                 dinero(i) => { root.parte-dinero = i; root.pestana = 4; }
                 cuenta => { root.abrir-cuenta(); }
@@ -1060,10 +1088,10 @@ export component App inherits Window {
             Rectangle {
                 y: root.arriba;
                 height: parent.height - root.arriba - barra.height;
-                v-cobros := VistaCobros { visible: root.pestana == 1; }
-                v-prestamos := VistaPrestamos { visible: root.pestana == 2; cartera <=> root.cartera; ir(i) => { root.pestana = i; } filtrar => { root.menu = 5; } }
-                v-clientes := VistaClientes { visible: root.pestana == 3; cartera <=> root.cartera; ir(i) => { root.pestana = i; } }
-                v-dinero := VistaDinero { visible: root.pestana == 4; volver => { root.pestana = 0; } menu(i) => { root.menu = i; } }
+                v-cobros := VistaCobros { visible: root.pestana == 1; y: root.pestana == 1 ? 0px : 18px; animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); } changed y => { } }
+                v-prestamos := VistaPrestamos { visible: root.pestana == 2; y: root.pestana == 2 ? 0px : 18px; animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); } changed y => { } cartera <=> root.cartera; ir(i) => { root.pestana = i; } filtrar => { root.menu = 5; } }
+                v-clientes := VistaClientes { visible: root.pestana == 3; y: root.pestana == 3 ? 0px : 18px; animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); } changed y => { } cartera <=> root.cartera; ir(i) => { root.pestana = i; } }
+                v-dinero := VistaDinero { visible: root.pestana == 4; y: root.pestana == 4 ? 0px : 18px; animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); } changed y => { } volver => { root.pestana = 0; } menu(i) => { root.menu = i; } }
             }
         }
 
@@ -1264,8 +1292,17 @@ export component App inherits Window {
                     Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linea; }
                 }
             }
+            Tarjeta { VerticalLayout {
+                Renglon { icono: Iconos.dato; texto: "Ver la guía"; tocado => { root.empezar-guia(); } }
+                Renglon {
+                    icono: Iconos.renovar;
+                    texto: Datos.version-nueva != "" ? "Actualizar a la " + Datos.version-nueva : "Buscar actualización";
+                    ultimo: true;
+                    tocado => { if (Datos.version-nueva != "") { root.luego = false; Acciones.actualizar(); } else { Acciones.buscar-version(); } }
+                }
+            } }
             if Datos.cuenta != "": Boton { texto: "Salir de mi cuenta"; icono: Iconos.salir; clase: 1; tocado => { Acciones.salir(); } }
-            Nota { text: "Préstamos S/U " + Datos.version + "\nHecho con Rust y Slint (slint.dev)."; font-size: 13px; }
+            Nota { text: "Kuota " + Datos.version + "\nHecho con Rust y Slint (slint.dev)."; font-size: 13px; }
         }
 
         // Siempre a la vista, también dentro de un cliente o un préstamo.
@@ -1305,6 +1342,86 @@ export component App inherits Window {
                             }
                         }
                         Text { text: p.nombre; font-size: 12px; font-weight: puesta ? 700 : 500; color: puesta ? Tema.acento-letra : Tema.tenue; horizontal-alignment: center; }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------ versión nueva
+        nueva := Rectangle {
+            property <bool> sale: Datos.version-nueva != "" && !root.luego && root.guia == 0;
+            x: 12px;
+            width: parent.width - 24px;
+            height: nueva-dentro.preferred-height;
+            y: sale ? barra.y - self.height - 12px : parent.height;
+            animate y { duration: 320ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+            visible: self.y < parent.height;
+            border-radius: 22px;
+            background: Tema.marca-fondo;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 6px;
+            drop-shadow-color: #00000070;
+            TouchArea { }
+            nueva-dentro := VerticalLayout {
+                padding: 16px;
+                spacing: 14px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout { alignment: center; Logo { lado: 34px; arriba: Tema.menta; } }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 2px;
+                        Text { text: "Hay una versión nueva"; color: white; font-size: 17px; font-weight: 700; wrap: word-wrap; }
+                        Text { text: Datos.bajando >= 0 ? "Descargando… " + Datos.bajando + "%" : "Se instala encima. Tus datos se quedan."; color: Tema.marca-tenue; font-size: 14px; wrap: word-wrap; }
+                    }
+                }
+                if Datos.bajando >= 0: Barra { parte: Datos.bajando / 100; lleno: Tema.menta; vacio: #ffffff24; }
+                if Datos.bajando < 0: HorizontalLayout {
+                    spacing: 10px;
+                    Boton { clase: 4; brillo: white; texto: "Luego"; tocado => { root.luego = true; } }
+                    Boton { clase: 3; horizontal-stretch: 1; icono: Iconos.descargar; texto: "Actualizar"; tocado => { Acciones.actualizar(); } }
+                }
+            }
+        }
+
+        // ------------------------------------------------ bienvenida
+        Rectangle {
+            // Entra por partes; al elegir se va hacia arriba.
+            property <float> entra: 0;
+            init => { self.entra = 1; }
+            animate entra { duration: 700ms; delay: 120ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+            y: root.bienvenida ? 0px : -self.height;
+            animate y { duration: 360ms; easing: cubic-bezier(0.3, 0, 0.2, 1); }
+            visible: self.y > -self.height;
+            background: Tema.marca-fondo;
+            TouchArea { }
+            VerticalLayout {
+                padding: 24px;
+                padding-top: root.arriba + 24px + (1 - parent.entra) * 40px;
+                padding-bottom: root.abajo + 16px - (1 - parent.entra) * 40px;
+                opacity: parent.entra;
+                VerticalLayout {
+                    vertical-stretch: 1;
+                    alignment: center;
+                    spacing: 14px;
+                    HorizontalLayout { alignment: center; Logo { lado: 96px; arriba: Tema.menta; } }
+                    Text { text: "Kuota"; color: white; font-size: 40px; font-weight: 800; horizontal-alignment: center; }
+                    Text { text: "Lo que prestas, lo que cobras y lo que ganas."; color: Tema.marca-tenue; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
+                }
+                VerticalLayout {
+                    spacing: 12px;
+                    if root.n-aviso != "" && !root.abierto-cuenta: Text { text: root.n-aviso; color: white; font-size: 15px; font-weight: 600; horizontal-alignment: center; wrap: word-wrap; }
+                    BotonGoogle { activo: !root.n-ocupado; tocado => { Acciones.entrar-google(); } }
+                    Boton { height: 54px; clase: 4; brillo: white; icono: Iconos.mensaje; texto: "Entrar con otro correo"; abre: true; activo: !root.n-ocupado; tocado => { root.abrir-cuenta(); root.n-otro = true; } }
+                    Toque {
+                        height: 48px;
+                        border-radius: 14px;
+                        brillo: white;
+                        accessible-role: button;
+                        accessible-label: "Continuar sin cuenta";
+                        accessible-action-default => { self.tocado(); }
+                        tocado => { Acciones.sin-cuenta(); }
+                        Text { text: "Continuar sin cuenta"; color: Tema.marca-tenue; font-size: 16px; font-weight: 600; }
                     }
                 }
             }
@@ -1461,6 +1578,74 @@ export component App inherits Window {
             Campo { nombre: "Dirección (opcional)"; texto <=> root.c-ubicacion; enfocado(y) => { p-cliente.enfocar-en(y); } }
             Campo { nombre: "Nota (opcional)"; texto <=> root.c-notas; enfocado(y) => { p-cliente.enfocar-en(y); } }
             Boton { height: 54px; texto: "Guardar cliente"; icono: Iconos.listo; activo: root.c-nombre != ""; tocado => { Acciones.guardar-cliente(); } }
+        }
+
+        // ------------------------------------------------ guía
+        guiado := Rectangle {
+            property <{titulo: string, texto: string}> paso: [
+                { titulo: "Aquí prestas", texto: "Pon a quién, cuánto y en cuántas cuotas. La app calcula lo demás." },
+                { titulo: "Aquí cobras", texto: "Quién te paga hoy y quién se atrasó. Tocas Cobrar y queda anotado." },
+                { titulo: "Tus clientes", texto: "Cada uno con lo que debe, sus préstamos activos y los que ya terminó." },
+                { titulo: "Tu dinero", texto: "Lo que tienes prestado, lo que está libre y lo que has ganado. Tócalo para ver más." },
+                { titulo: "Ajustes", texto: "Tu interés, los recordatorios y tu cuenta. Aquí puedes volver a ver esta guía." },
+            ][root.guia-vista - 1];
+            property <length> pestana-ancho: self.width / 4;
+            property <int> en-barra: root.guia-vista == 2 ? 1 : root.guia-vista == 3 ? 2 : root.guia-vista == 5 ? 3 : -1;
+            // Hueco que deja a la vista lo que se señala.
+            property <length> hx: en-barra >= 0 ? pestana-ancho * en-barra + 6px : root.guia-vista == 1 ? v-inicio.en-prestar.x : v-inicio.en-dinero.x - 8px;
+            property <length> hy: en-barra >= 0 ? barra.y + 3px : root.guia-vista == 1 ? v-inicio.en-prestar.y - 2px : v-inicio.en-dinero.y - 8px;
+            property <length> hw: en-barra >= 0 ? pestana-ancho - 12px : root.guia-vista == 1 ? v-inicio.ancho-prestar : self.width - 2 * hx;
+            property <length> hh: en-barra >= 0 ? 56px : root.guia-vista == 1 ? 88px : v-inicio.alto-dinero + 16px;
+            animate hx, hy, hw, hh { duration: 320ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+            property <bool> debajo: hy + hh / 2 < self.height / 2;
+            function sigue() { if (root.guia == 5) { root.cerrar-guia(); } else { root.guia += 1; } }
+            opacity: root.guia != 0 ? 1 : 0;
+            visible: self.opacity > 0;
+            animate opacity { duration: 220ms; }
+            clip: true;
+            TouchArea { }
+            // Todo oscuro menos el hueco.
+            Rectangle { x: 0; y: 0; height: max(0px, guiado.hy); background: #000000c0; }
+            Rectangle { x: 0; y: guiado.hy + guiado.hh; height: max(0px, parent.height - self.y); background: #000000c0; }
+            Rectangle { x: 0; y: guiado.hy; width: max(0px, guiado.hx); height: guiado.hh; background: #000000c0; }
+            Rectangle { x: guiado.hx + guiado.hw; y: guiado.hy; width: max(0px, parent.width - self.x); height: guiado.hh; background: #000000c0; }
+            Rectangle {
+                x: guiado.hx;
+                y: guiado.hy;
+                width: guiado.hw;
+                height: guiado.hh;
+                border-width: 2px;
+                border-color: Tema.menta;
+                border-radius: 8px;
+                TouchArea { clicked => { guiado.sigue(); } }
+            }
+            Rectangle {
+                x: 16px;
+                width: parent.width - 32px;
+                height: guia-dentro.preferred-height;
+                y: guiado.debajo ? guiado.hy + guiado.hh + 16px : guiado.hy - self.height - 16px;
+                border-radius: 24px;
+                background: Tema.superficie;
+                guia-dentro := VerticalLayout {
+                    padding: 20px;
+                    padding-bottom: 14px;
+                    spacing: 6px;
+                    Text { text: guiado.paso.titulo; color: Tema.tinta; font-size: 21px; font-weight: 700; wrap: word-wrap; }
+                    Text { text: guiado.paso.texto; color: Tema.tenue; font-size: 16px; wrap: word-wrap; }
+                    Rectangle { height: 8px; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        // En una pantalla angosta importan más los botones.
+                        for i in guiado.width < 350px ? 0 : 5: VerticalLayout {
+                            alignment: center;
+                            Rectangle { width: i + 1 == root.guia-vista ? 18px : 7px; height: 7px; border-radius: 3.5px; background: i + 1 == root.guia-vista ? Tema.acento : Tema.hundido; animate width { duration: 200ms; } }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        if root.guia-vista < 5: Boton { clase: 1; texto: "Omitir"; tocado => { root.cerrar-guia(); } }
+                        Boton { texto: root.guia-vista == 5 ? "Empezar" : "Siguiente"; abre: root.guia-vista < 5; tocado => { guiado.sigue(); } }
+                    }
+                }
+            }
         }
 
         // ------------------------------------------------ hoja inferior

@@ -1,5 +1,6 @@
 //! Une la interfaz con el núcleo: escucha los toques, guarda y repinta.
 
+use crate::actualizar;
 use crate::nube::{Copia, Cuenta, Fallo, Hecho, Servidor};
 use crate::plataforma;
 use crate::*;
@@ -37,6 +38,7 @@ enum Pendiente {
     Salir,
     /// Elegir desde qué día hasta qué día ver las ganancias.
     Rango,
+    SinCuenta,
 }
 
 enum Reversible {
@@ -44,6 +46,8 @@ enum Reversible {
     Prestamo(Box<Prestamo>),
     Importacion,
 }
+
+const GUIA: &str = "guia-vista";
 
 pub struct Control {
     app: Weak<App>,
@@ -72,6 +76,8 @@ pub struct Control {
     otra_vez: Cell<bool>,
     /// Ya se preguntó con qué datos quedarse: no insistir hasta que lo pida.
     sin_elegir: Cell<bool>,
+    /// Cuándo se buscó una versión nueva por última vez.
+    buscado: Cell<Option<std::time::Instant>>,
 }
 
 thread_local! {
@@ -179,7 +185,7 @@ fn fila_cobro(c: &PorCobrar, hoy: Fecha) -> FilaCobro {
         iniciales: iniciales(&c.cliente).into(),
         detalle: match (c.libre, c.dado) {
             (true, _) => cuando(c, hoy),
-            (_, 0) => format!("{} · cuota {} de {}", cuando(c, hoy), c.numero, c.de),
+            (_, 0) => format!("{} · cuota {}/{}", cuando(c, hoy), c.numero, c.de),
             (_, dado) => format!("{} · ya dio {}", cuando(c, hoy), formatear(dado)),
         }.into(),
         monto: formatear(c.monto).into(),
@@ -262,6 +268,7 @@ pub fn conectar(app: &App, carpeta: &Path) {
         enviando: Cell::default(),
         otra_vez: Cell::default(),
         sin_elegir: Cell::default(),
+        buscado: Cell::default(),
     });
     CONTROL.set(Some(c.clone()));
 
@@ -270,6 +277,10 @@ pub fn conectar(app: &App, carpeta: &Path) {
     c.leer_ajustes();
     c.pintar_cuenta("", false);
     c.refrescar();
+    c.dar_bienvenida();
+    c.dar_guia();
+    actualizar::limpiar(carpeta);
+    c.buscar_version(false);
     if let Some(e) = fallo {
         app.invoke_avisar(format!("No se pudo abrir tu base de datos. Lo que registres no se guardará. {e}").into(), false);
     } else if let Some(e) = copia {
@@ -393,6 +404,18 @@ pub fn conectar(app: &App, carpeta: &Path) {
         c.ajustar("recordatorios", if si { "1" } else { "0" });
         plataforma::avisos(si);
     });
+    al!(on_sin_cuenta, |c| c.confirmar(
+        Pendiente::SinCuenta,
+        "¿Seguir sin cuenta?",
+        "Tus datos se guardarán solo en este celular, no en la nube. Si lo pierdes, lo cambias o borras la app, no podrás recuperarlos.\n\nPuedes entrar cuando quieras desde Ajustes.",
+        "Seguir sin cuenta",
+        false,
+    ));
+    al!(on_guia_vista, |c| {
+        let _ = std::fs::write(c.carpeta.join(GUIA), "");
+    });
+    al!(on_buscar_version, |c| c.buscar_version(true));
+    al!(on_actualizar, |c| c.actualizar());
     al!(on_exportar, |c| c.exportar());
     al!(on_exportar_excel, |c| c.exportar_excel());
     al!(on_importar, |_c| plataforma::elegir_archivo());
@@ -506,7 +529,7 @@ impl Control {
         self.dinero.set(k);
         let cerca = reponer.first().filter(|r| r.fecha <= hoy.mas(3));
         d.set_inicio(Inicio {
-            negocio: if negocio.is_empty() { "Préstamos S/U".into() } else { negocio.into() },
+            negocio: if negocio.is_empty() { "Kuota".into() } else { negocio.into() },
             fecha: format!("{nombre} {dia} de {mes_nombre}").into(),
             activos: plural(p.activos as i64, "préstamo activo", "préstamos activos").into(),
             interes: formatear(p.interes_ganado).into(),
@@ -1003,7 +1026,7 @@ impl Control {
         let toca = suyos.iter().filter_map(|p| informes::pendientes(p).into_iter().min_by_key(|c| c.fecha));
         d.set_cobros_cliente(modelo(toca.map(|c| FilaCobro { iniciales: c.numero.to_string().into(), cliente: cuando(&c, hoy).into(), detalle: if c.libre { "Anota lo que te dé".into() } else { format!("Cuota {} de {}", c.numero, c.de).into() }, ..fila_cobro(&c, hoy) }).collect()));
         let (activos, hechos): (Vec<&Prestamo>, Vec<_>) = suyos.into_iter().partition(|p| p.estado == Estado::Activo);
-        let fila = |p: &Prestamo| FilaPrestamo { cliente: format!("Prestaste {}", formatear(p.monto)).into(), ..fila_prestamo(p) };
+        let fila = |p: &Prestamo| FilaPrestamo { cliente: format!("Diste {}", formatear(p.monto).trim_end_matches(".00")).into(), ..fila_prestamo(p) };
         d.set_del_cliente(modelo(activos.into_iter().map(fila).collect()));
         d.set_culminados(modelo(
             hechos
@@ -1326,6 +1349,12 @@ impl Control {
                 self.sin_elegir.set(false);
                 return Ok("Se guardará lo de este celular");
             }
+            Pendiente::SinCuenta => {
+                self.ajustar("sin-cuenta", "1");
+                ui.set_bienvenida(false);
+                self.dar_guia();
+                return Ok("");
+            }
             Pendiente::Rango => {
                 let desde = fecha2.ok_or("Escribe desde qué día.")?;
                 if desde > fecha {
@@ -1354,7 +1383,7 @@ impl Control {
             Pendiente::BorrarMovimiento(m) if *m < 0 => b.borrar_retiro_de_ganancia(-m).map(|()| "Movimiento borrado"),
             Pendiente::BorrarMovimiento(m) => b.borrar_movimiento(*m).map(|()| "Movimiento borrado"),
             Pendiente::BorrarCliente => b.borrar_cliente(self.cliente.get()).map(|()| "Cliente borrado"),
-            Pendiente::Cobrar(..) | Pendiente::Abonar | Pendiente::Importar(_) | Pendiente::Nube(_) | Pendiente::Salir | Pendiente::Rango => Ok(""),
+            Pendiente::Cobrar(..) | Pendiente::Abonar | Pendiente::Importar(_) | Pendiente::Nube(_) | Pendiente::Salir | Pendiente::Rango | Pendiente::SinCuenta => Ok(""),
         }
     }
 
@@ -1594,6 +1623,70 @@ impl Control {
 
     // ----------------------------------------------------- ajustes y datos
 
+    /// Recién instalada pide entrar. Con datos, con cuenta o si ya se eligió
+    /// seguir sin ella, no vuelve a salir.
+    fn dar_bienvenida(&self) {
+        let nueva = self.nube.is_some()
+            && self.cuenta.borrow().is_none()
+            && self.clientes.borrow().is_empty()
+            && self.base.borrow().ajuste("sin-cuenta").is_none();
+        self.ui().set_bienvenida(nueva);
+    }
+
+    /// La primera vez señala dónde está cada cosa. Se recuerda en un archivo
+    /// aparte: traer los datos de otro celular no debe repetirla.
+    fn dar_guia(&self) {
+        if !self.ui().get_bienvenida() && !self.carpeta.join(GUIA).exists() {
+            self.ui().invoke_empezar_guia();
+        }
+    }
+
+    /// Mira si hay versión nueva. `contar`: lo pidió la persona y espera respuesta.
+    fn buscar_version(&self, contar: bool) {
+        self.buscado.set(Some(std::time::Instant::now()));
+        std::thread::spawn(move || {
+            let r = actualizar::nueva();
+            en_pantalla(move |c| {
+                if let Ok(Some(v)) = &r {
+                    c.ui().global::<Datos>().set_version_nueva(v.into());
+                    c.ui().set_luego(false);
+                } else if contar {
+                    c.ui().invoke_avisar(if r.is_ok() { "Ya tienes la última versión" } else { "No hay internet para buscar" }.into(), false);
+                }
+            });
+        });
+    }
+
+    fn actualizar(&self) {
+        let ui = self.ui();
+        let datos = ui.global::<Datos>();
+        if datos.get_bajando() >= 0 {
+            return;
+        }
+        let (version, carpeta) = (datos.get_version_nueva().to_string(), self.carpeta.clone());
+        datos.set_bajando(0);
+        std::thread::spawn(move || {
+            let r = actualizar::descargar(&carpeta, &version, |p| en_pantalla(move |c| c.ui().global::<Datos>().set_bajando(p)));
+            en_pantalla(move |c| {
+                c.ui().global::<Datos>().set_bajando(-1);
+                match r {
+                    Some(ruta) => plataforma::instalar(&ruta),
+                    None => c.ui().invoke_avisar("No se pudo descargar. Revisa tu internet.".into(), false),
+                }
+            });
+        });
+    }
+
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub fn no_se_instalo(&self, motivo: &str) {
+        let texto = match motivo {
+            "cancelado" => return,
+            "permiso" => "Falta el permiso para instalar la versión nueva",
+            _ => "Android no pudo instalarla. Prueba otra vez.",
+        };
+        self.ui().invoke_avisar(texto.into(), false);
+    }
+
     fn leer_ajustes(&self) {
         let (ui, b) = (self.ui(), self.base.borrow());
         ui.set_a_negocio(self.negocio().into());
@@ -1718,6 +1811,8 @@ impl Control {
         if ui.get_abierto_cuenta() {
             ui.invoke_volver();
         }
+        ui.set_bienvenida(false);
+        self.dar_guia();
         self.pintar_cuenta("Conectando…", false);
         self.sincronizar();
     }
@@ -1874,6 +1969,9 @@ impl Control {
             self.refrescar();
         }
         self.programar_nube(1);
+        if self.buscado.get().is_none_or(|t| t.elapsed().as_secs() > 6 * 3600) {
+            self.buscar_version(false);
+        }
     }
 
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]

@@ -1,4 +1,4 @@
-# Préstamos S/U para Android
+# Kuota para Android
 
 App nativa hecha en Rust: interfaz con [Slint](https://slint.dev) y datos en SQLite, dentro del teléfono.
 
@@ -16,7 +16,7 @@ Desde Git Bash, en esta carpeta:
 ./compilar-apk.sh
 ```
 
-Queda en `salida/` y, si existe, también en `Documents/Proyectos/Apk y exe/Prestamos-SU.apk`
+Queda en `salida/` y, si existe, también en `Documents/Proyectos/Apk y exe/Kuota.apk`
 (se cambia con `CARPETA_APK`). Para subir de versión, cambia `version` en `Cargo.toml`.
 
 Se firma con `~/.android/debug.keystore`. **Guarda una copia de ese archivo**: Android solo
@@ -34,6 +34,15 @@ la app pregunta con qué datos quedarse.
   SHA-1 de la firma del APK esté registrada en la app de Android del proyecto: si cambias de firma,
   agrega la nueva en la consola.
 - `firestore.rules`: cada cuenta solo lee y escribe su propia copia. Es lo publicado en la consola.
+
+## Publicar una versión
+
+1. Sube `version` en `Cargo.toml`, crea el APK y publica en GitHub un release `vX.Y.Z` con el
+   archivo `Kuota.apk`. El número debe ser el mismo.
+2. Quien ya tiene la app recibe el aviso y la actualiza desde ahí (`movil/src/actualizar.rs` la
+   descarga e `Instalar.java` la instala encima). La página ofrece siempre el último release.
+
+Las versiones nuevas deben ir firmadas con la misma clave, o Android no las instala.
 
 ## Pruebas
 

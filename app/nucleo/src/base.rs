@@ -238,7 +238,7 @@ impl Base {
         };
         let mut paso = || -> rusqlite::Result<()> {
             for consulta in [
-                "SELECT * FROM ajustes WHERE clave NOT IN ('tema', 'aviso', 'recordatorios', 'sonidos') ORDER BY clave",
+                "SELECT * FROM ajustes WHERE clave NOT IN ('tema', 'aviso', 'recordatorios', 'sonidos', 'sin-cuenta') ORDER BY clave",
                 "SELECT * FROM clientes ORDER BY id",
                 "SELECT * FROM prestamos ORDER BY id",
                 "SELECT * FROM cuotas ORDER BY id",

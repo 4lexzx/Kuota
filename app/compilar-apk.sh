@@ -21,6 +21,12 @@ tmp="target/apk-$destino"; rm -rf "$tmp"; mkdir -p "$tmp/gen" "$tmp/clases" "$tm
 
 cargo build --locked --profile "$perfil" --target "$destino-linux-android" -p prestamos --lib
 cp "target/$destino-linux-android/$perfil/libprestamos.so" "$tmp/lib/$abi/"
+# El programa guarda rutas de esta PC para sus mensajes de error: fuera el nombre de usuario.
+usuario="$(basename "$(cygpath -u "$USERPROFILE")")"
+# En binario (-b) y sin cambiar de tamaño: si no, Android no puede abrir el archivo.
+so="$tmp/lib/$abi/libprestamos.so"; antes="$(stat -c %s "$so")"
+LC_ALL=C sed -b -i -E "s#(Users[\\/])$usuario#\1${usuario//?/_}#g" "$so"
+[ "$(stat -c %s "$so")" = "$antes" ] || { echo "error: el programa cambió de tamaño"; exit 1; }
 
 "$bt/aapt2" compile --dir android/res -o "$tmp/res.zip"
 "$bt/aapt2" link "$tmp/res.zip" -I "$jar" --manifest android/AndroidManifest.xml --java "$tmp/gen" \
@@ -31,7 +37,7 @@ cp "target/$destino-linux-android/$perfil/libprestamos.so" "$tmp/lib/$abi/"
 "$java/jar" -u -f "$tmp/base.apk" -M -0 -C "$tmp" lib
 "$java/jar" -u -f "$tmp/base.apk" -M -C "$tmp" classes.dex
 "$bt/zipalign" -f -P 16 4 "$tmp/base.apk" "$tmp/alineado.apk"
-apk="salida/Prestamos-SU-$version-$abi.apk"
+apk="salida/Kuota-$version-$abi.apk"
 "$java/java" -jar "$bt/lib/apksigner.jar" sign --ks "${CLAVE_ARCHIVO:-$(cygpath -m "$HOME")/.android/debug.keystore}" \
   --ks-key-alias "${CLAVE_ALIAS:-androiddebugkey}" --ks-pass "pass:${CLAVE_PASE:-android}" --v4-signing-enabled false --out "$apk" "$tmp/alineado.apk"
 ls -l "$apk"
@@ -39,6 +45,6 @@ ls -l "$apk"
 # Con el APK final, deja siempre la última versión a mano y con el mismo nombre.
 mano="${CARPETA_APK:-$(cygpath -u "$USERPROFILE")/Documents/Proyectos/Apk y exe}"
 if [ "$perfil" = release ] && [ "$destino" = aarch64 ] && [ -d "$mano" ]; then
-  cp "$apk" "$mano/Prestamos-SU.apk"
-  ls -l "$mano/Prestamos-SU.apk"
+  cp "$apk" "$mano/Kuota.apk"
+  ls -l "$mano/Kuota.apk"
 fi

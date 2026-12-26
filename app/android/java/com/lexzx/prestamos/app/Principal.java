@@ -26,8 +26,10 @@ public final class Principal extends NativeActivity {
 
     private static final int GUARDAR = 1;
     private static final int ELEGIR = 2;
+    private static final int PERMISO = 3;
     private static final long MAXIMO = 64L * 1024 * 1024;
     private String porGuardar;
+    private String porInstalar;
     private SoundPool sonidos;
     private int cobro;
     private int listo;
@@ -40,11 +42,14 @@ public final class Principal extends NativeActivity {
 
     static native void alGoogle(String ficha, String fallo);
 
+    static native void alInstalar(String fallo);
+
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
         if (estado != null) {
             porGuardar = estado.getString("porGuardar");
+            porInstalar = estado.getString("porInstalar");
         }
         // Con el volumen multimedia: hay quien tiene las notificaciones en cero.
         sonidos = new SoundPool.Builder().setMaxStreams(2).setAudioAttributes(new AudioAttributes.Builder()
@@ -58,6 +63,7 @@ public final class Principal extends NativeActivity {
     protected void onSaveInstanceState(Bundle estado) {
         super.onSaveInstanceState(estado);
         estado.putString("porGuardar", porGuardar);
+        estado.putString("porInstalar", porInstalar);
     }
 
     @Override
@@ -102,6 +108,23 @@ public final class Principal extends NativeActivity {
                 .putExtra("android.provider.extra.INITIAL_URI", descargas), ELEGIR);
     }
 
+    void instalar(String ruta) {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            // La primera vez Android pide permitir que esta app instale sus versiones nuevas.
+            porInstalar = ruta;
+            pedir(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())), PERMISO);
+            return;
+        }
+        new Thread(() -> {
+            try {
+                Instalar.empezar(this, ruta);
+            } catch (java.io.IOException | RuntimeException e) {
+                alInstalar("fallo");
+            }
+        }).start();
+    }
+
     void entrarGoogle(String cliente) {
         if (Build.VERSION.SDK_INT < 34) {
             alGoogle(null, "viejo");
@@ -122,6 +145,10 @@ public final class Principal extends NativeActivity {
             try {
                 startActivityForResult(i, codigo);
             } catch (ActivityNotFoundException e) {
+                if (codigo == PERMISO) {
+                    alInstalar("fallo");
+                    return;
+                }
                 alGuardar(false);
             }
         });
@@ -131,6 +158,15 @@ public final class Principal extends NativeActivity {
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int codigo, int resultado, Intent datos) {
         super.onActivityResult(codigo, resultado, datos);
+        if (codigo == PERMISO) {
+            if (porInstalar != null && getPackageManager().canRequestPackageInstalls()) {
+                instalar(porInstalar);
+            } else {
+                alInstalar("permiso");
+            }
+            porInstalar = null;
+            return;
+        }
         if (resultado != RESULT_OK || datos == null || datos.getData() == null) {
             return;
         }

@@ -1,5 +1,6 @@
-//! Préstamos S/U: la app. La interfaz está en `ui/`, las reglas en `nucleo`.
+//! Kuota: la app. La interfaz está en `ui/`, las reglas en `nucleo`.
 
+pub mod actualizar;
 mod control;
 pub mod nube;
 mod plataforma;
