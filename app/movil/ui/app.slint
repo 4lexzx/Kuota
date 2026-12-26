@@ -510,6 +510,62 @@ component Atajo inherits Toque {
     }
 }
 
+// Lo que se señala y su explicación. Aparece en su sitio y con su tamaño.
+component PasoDeGuia inherits Rectangle {
+    in property <length> hx;
+    in property <length> hy;
+    in property <length> hw;
+    in property <length> hh;
+    in property <int> numero;
+    in property <string> titulo;
+    in property <string> texto;
+    callback sigue();
+    callback omite();
+    property <bool> debajo: hy + hh / 2 < self.height / 2;
+    property <float> entra: 0;
+    init => { self.entra = 1; }
+    animate entra { duration: 220ms; easing: ease-out; }
+    Rectangle {
+        x: root.hx;
+        y: root.hy;
+        width: root.hw;
+        height: root.hh;
+        border-width: 2px;
+        border-color: Tema.menta;
+        border-radius: 8px;
+        opacity: root.entra;
+        TouchArea { clicked => { root.sigue(); } }
+    }
+    Rectangle {
+        x: 16px;
+        width: parent.width - 32px;
+        height: dentro.preferred-height;
+        y: (root.debajo ? root.hy + root.hh + 16px : root.hy - self.height - 16px) + (1 - root.entra) * 10px;
+        opacity: root.entra;
+        border-radius: 24px;
+        background: Tema.superficie;
+        dentro := VerticalLayout {
+            padding: 20px;
+            padding-bottom: 14px;
+            spacing: 6px;
+            Text { text: root.titulo; color: Tema.tinta; font-size: 21px; font-weight: 700; wrap: word-wrap; }
+            Text { text: root.texto; color: Tema.tenue; font-size: 16px; wrap: word-wrap; }
+            Rectangle { height: 8px; }
+            HorizontalLayout {
+                spacing: 6px;
+                // En una pantalla angosta importan más los botones.
+                for i in root.width < 350px ? 0 : 5: VerticalLayout {
+                    alignment: center;
+                    Rectangle { width: i + 1 == root.numero ? 18px : 7px; height: 7px; border-radius: 3.5px; background: i + 1 == root.numero ? Tema.acento : Tema.hundido; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                if root.numero < 5: Boton { clase: 1; texto: "Omitir"; tocado => { root.omite(); } }
+                Boton { texto: root.numero == 5 ? "Empezar" : "Siguiente"; abre: root.numero < 5; tocado => { root.sigue(); } }
+            }
+        }
+    }
+}
+
 component VistaInicio inherits Flickable {
     in property <length> arriba;
     callback ir(int);
@@ -1596,8 +1652,6 @@ export component App inherits Window {
             property <length> hy: en-barra >= 0 ? barra.y + 3px : root.guia-vista == 1 ? v-inicio.en-prestar.y - 2px : v-inicio.en-dinero.y - 8px;
             property <length> hw: en-barra >= 0 ? pestana-ancho - 12px : root.guia-vista == 1 ? v-inicio.ancho-prestar : self.width - 2 * hx;
             property <length> hh: en-barra >= 0 ? 56px : root.guia-vista == 1 ? 88px : v-inicio.alto-dinero + 16px;
-            animate hx, hy, hw, hh { duration: 320ms; easing: cubic-bezier(0.2, 0, 0, 1); }
-            property <bool> debajo: hy + hh / 2 < self.height / 2;
             function sigue() { if (root.guia == 5) { root.cerrar-guia(); } else { root.guia += 1; } }
             opacity: root.guia != 0 ? 1 : 0;
             visible: self.opacity > 0;
@@ -1609,42 +1663,22 @@ export component App inherits Window {
             Rectangle { x: 0; y: guiado.hy + guiado.hh; height: max(0px, parent.height - self.y); background: #000000c0; }
             Rectangle { x: 0; y: guiado.hy; width: max(0px, guiado.hx); height: guiado.hh; background: #000000c0; }
             Rectangle { x: guiado.hx + guiado.hw; y: guiado.hy; width: max(0px, parent.width - self.x); height: guiado.hh; background: #000000c0; }
-            Rectangle {
-                x: guiado.hx;
-                y: guiado.hy;
-                width: guiado.hw;
-                height: guiado.hh;
-                border-width: 2px;
-                border-color: Tema.menta;
-                border-radius: 8px;
-                TouchArea { clicked => { guiado.sigue(); } }
+            // Se turnan para que cada paso sea nuevo: así entra ya con su forma, sin estirarse.
+            if mod(root.guia-vista, 2) == 1: PasoDeGuia {
+                hx: guiado.hx; hy: guiado.hy; hw: guiado.hw; hh: guiado.hh;
+                numero: root.guia-vista;
+                titulo: guiado.paso.titulo;
+                texto: guiado.paso.texto;
+                sigue => { guiado.sigue(); }
+                omite => { root.cerrar-guia(); }
             }
-            Rectangle {
-                x: 16px;
-                width: parent.width - 32px;
-                height: guia-dentro.preferred-height;
-                y: guiado.debajo ? guiado.hy + guiado.hh + 16px : guiado.hy - self.height - 16px;
-                border-radius: 24px;
-                background: Tema.superficie;
-                guia-dentro := VerticalLayout {
-                    padding: 20px;
-                    padding-bottom: 14px;
-                    spacing: 6px;
-                    Text { text: guiado.paso.titulo; color: Tema.tinta; font-size: 21px; font-weight: 700; wrap: word-wrap; }
-                    Text { text: guiado.paso.texto; color: Tema.tenue; font-size: 16px; wrap: word-wrap; }
-                    Rectangle { height: 8px; }
-                    HorizontalLayout {
-                        spacing: 6px;
-                        // En una pantalla angosta importan más los botones.
-                        for i in guiado.width < 350px ? 0 : 5: VerticalLayout {
-                            alignment: center;
-                            Rectangle { width: i + 1 == root.guia-vista ? 18px : 7px; height: 7px; border-radius: 3.5px; background: i + 1 == root.guia-vista ? Tema.acento : Tema.hundido; animate width { duration: 200ms; } }
-                        }
-                        Rectangle { horizontal-stretch: 1; }
-                        if root.guia-vista < 5: Boton { clase: 1; texto: "Omitir"; tocado => { root.cerrar-guia(); } }
-                        Boton { texto: root.guia-vista == 5 ? "Empezar" : "Siguiente"; abre: root.guia-vista < 5; tocado => { guiado.sigue(); } }
-                    }
-                }
+            if mod(root.guia-vista, 2) == 0: PasoDeGuia {
+                hx: guiado.hx; hy: guiado.hy; hw: guiado.hw; hh: guiado.hh;
+                numero: root.guia-vista;
+                titulo: guiado.paso.titulo;
+                texto: guiado.paso.texto;
+                sigue => { guiado.sigue(); }
+                omite => { root.cerrar-guia(); }
             }
         }
 
