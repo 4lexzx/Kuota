@@ -3,7 +3,7 @@
 Gestor de préstamos para Android, hecho en Rust: a quién le prestaste, cuánto te
 falta cobrar y cuánto has ganado. Funciona sin internet, con los datos dentro del teléfono.
 
-**[Descargar la app](https://4lexzx.github.io/Kuota/)** (Android 8 o más nuevo)
+**[Descargar la app](https://kuota-prestamos.vercel.app/)** (Android 8 o más nuevo)
 
 - **Préstamos** con cuotas por día, semana, 15 o 30 días, o con pagos libres, con o sin interés.
   Siempre se ve el capital, el interés y el total.

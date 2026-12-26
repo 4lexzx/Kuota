@@ -1,9 +1,11 @@
-name: Publicar la página
+# La página está en Vercel, que publica `web/` con cada cambio en main.
+# Aquí solo queda la dirección de antes, que lleva a la nueva.
+name: Redirigir la dirección anterior
 
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['.github/pagina/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -26,6 +28,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: .github/pagina
       - id: publicar
         uses: actions/deploy-pages@v4
