@@ -1,6 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { Tema, Iconos, Icono, Logo } from "tema.slint";
-import { Toque, Boton, BotonGoogle, BotonIcono, Titulo, Nota, Campo, CampoFecha, Segmentos, Etiqueta, Barra, Columna, Grafica, Desglose, Dato, Vacio, Pagina, Tarjeta, Avatar, Pastilla, Interruptor, Leyenda, MasOpciones, Desplegable, Renglon, TuDinero } from "piezas.slint";
+import { Toque, Boton, BotonGoogle, BotonIcono, Titulo, Nota, Campo, CampoLargo, CampoFecha, Segmentos, Etiqueta, Barra, Columna, Grafica, Desglose, Dato, Vacio, Pagina, Tarjeta, Avatar, Pastilla, Interruptor, Leyenda, MasOpciones, Desplegable, Renglon, TuDinero } from "piezas.slint";
 
 export { Tema }
 
@@ -8,6 +8,8 @@ export { Tema }
 export struct FilaCobro { tipo: int, prestamo: int, numero: int, cliente: string, iniciales: string, detalle: string, monto: string, interes: string, tono: int }
 export struct FilaPrestamo { id: int, cliente: string, detalle: string, monto: string, de-total: string, etiqueta: string, tono: int, avance: float, hecho: bool }
 export struct FilaCliente { id: int, nombre: string, iniciales: string, detalle: string, monto: string, tono: int }
+// A quién recordarle. estado: 0 falta, 1 ya se le abrió hoy, 2 sin teléfono
+export struct FilaAviso { cliente: int, nombre: string, iniciales: string, detalle: string, estado: int }
 // estado: 0 pendiente, 1 pagada, 2 atrasada
 export struct FilaCuota { numero: int, fecha: string, detalle: string, monto: string, estado: int }
 export struct FilaMov { id: int, titulo: string, detalle: string, monto: string, tono: int }
@@ -63,6 +65,14 @@ export global Datos {
     in property <[FilaPrestamo]> del-cliente;
     in property <[FilaPrestamo]> culminados;
     in property <[FilaCliente]> sugeridos;
+    // Recordatorios a clientes: 0 hoy, 1 mañana, 2 atrasados
+    in-out property <int> avisar-grupo;
+    in property <[FilaAviso]> avisar;
+    in property <int> avisar-faltan;
+    // A quién se le escribe al volver de WhatsApp; vacío si no hay turno en marcha.
+    in property <string> avisar-sigue;
+    in property <string> avisar-ejemplo;
+    in property <bool> mensaje-propio;
     in property <VistaPrevia> vista;
     in property <[string]> respaldos;
     in property <string> version;
@@ -78,7 +88,14 @@ export global Datos {
 
 export global Acciones {
     callback cobrar(int, int);
-    callback recordar(int, int);
+    callback abrir-avisar();
+    callback elegir-avisar();
+    callback avisar-uno(int);
+    callback avisar-todos();
+    callback parar-avisar();
+    callback guardar-mensaje();
+    callback mensaje-de-antes();
+    callback cambiar-avisar(bool);
     callback deshacer();
     callback abrir-prestamo(int);
     callback abrir-cliente(int);
@@ -554,13 +571,13 @@ component PasoDeGuia inherits Rectangle {
             HorizontalLayout {
                 spacing: 6px;
                 // En una pantalla angosta importan más los botones.
-                for i in root.width < 350px ? 0 : 5: VerticalLayout {
+                for i in root.width < 350px ? 0 : 6: VerticalLayout {
                     alignment: center;
                     Rectangle { width: i + 1 == root.numero ? 18px : 7px; height: 7px; border-radius: 3.5px; background: i + 1 == root.numero ? Tema.acento : Tema.hundido; }
                 }
                 Rectangle { horizontal-stretch: 1; }
-                if root.numero < 5: Boton { clase: 1; texto: "Omitir"; tocado => { root.omite(); } }
-                Boton { texto: root.numero == 5 ? "Empezar" : "Siguiente"; abre: root.numero < 5; tocado => { root.sigue(); } }
+                if root.numero < 6: Boton { clase: 1; texto: "Omitir"; tocado => { root.omite(); } }
+                Boton { texto: root.numero == 6 ? "Empezar" : "Siguiente"; abre: root.numero < 6; tocado => { root.sigue(); } }
             }
         }
     }
@@ -667,8 +684,19 @@ component VistaInicio inherits Flickable {
 component VistaCobros inherits VerticalLayout {
     in-out property <int> modo;
     spacing: 8px;
+    out property <length> ancho-recordar: recordar.width;
+    in property <bool> con-guia;
     Encabezado {
         texto: "Cobros";
+        VerticalLayout {
+            alignment: center;
+            recordar := Pastilla {
+                visible: Datos.cobros.length > 0 || root.con-guia;
+                icono: Iconos.mensaje;
+                texto: "Recordar a todos";
+                tocado => { Acciones.abrir-avisar(); }
+            }
+        }
     }
     HorizontalLayout { padding-left: Tema.margen; padding-right: Tema.margen; Segmentos { opciones: ["Lista", "Calendario"]; elegido <=> root.modo; } }
     if root.modo == 0 && Datos.cobros.length == 0: Vacio { vertical-stretch: 1; titulo: "Nada por cobrar"; texto: "Nadie te debe pagar esta semana."; }
@@ -970,14 +998,15 @@ export component App inherits Window {
     in-out property <bool> form-cliente;
     in-out property <bool> hoja;
     in-out property <bool> abierto-cuenta;
+    in-out property <bool> abierto-avisar;
     // Lo primero al instalar: entrar, o seguir sin cuenta.
     in-out property <bool> bienvenida;
     // Paso de la guía que se ve; 0 es cerrada.
     in-out property <int> guia;
     property <int> guia-vista: 1;
-    changed guia => { if (guia != 0) { guia-vista = guia; } }
+    changed guia => { if (guia != 0) { guia-vista = guia; pestana = guia == 3 ? 1 : 0; } }
     public function empezar-guia() { ir-a(0); v-inicio.content-y = 0px; aviso-visible = false; guia = 1; }
-    public function cerrar-guia() { guia = 0; Acciones.guia-vista(); }
+    public function cerrar-guia() { guia = 0; pestana = 0; Acciones.guia-vista(); }
     // La versión nueva se dejó para después; al abrir otra vez, vuelve a salir.
     in-out property <bool> luego;
 
@@ -1052,6 +1081,9 @@ export component App inherits Window {
     in-out property <int> a-tema <=> Tema.modo;
     in-out property <bool> a-aviso;
     in-out property <bool> a-sonido;
+    in-out property <bool> a-avisar;
+    in-out property <string> a-mensaje;
+    in-out property <bool> ver-mensaje;
 
     in-out property <string> buscar-prestamo <=> v-prestamos.busca;
     in-out property <int> filtro-prestamo <=> v-prestamos.filtro;
@@ -1098,6 +1130,7 @@ export component App inherits Window {
         if (hoja) { hoja = false; foco.focus(); return true; }
         if (form-cliente) { form-cliente = false; foco.focus(); return true; }
         if (form-prestamo) { form-prestamo = false; foco.focus(); return true; }
+        if (abierto-avisar) { Acciones.parar-avisar(); abierto-avisar = false; foco.focus(); return true; }
         if (abierto-cuenta) { abierto-cuenta = false; n-clave = ""; foco.focus(); return true; }
         if (bienvenida) { return false; }
         if (abierto-ajustes) { abierto-ajustes = false; foco.focus(); return true; }
@@ -1144,7 +1177,7 @@ export component App inherits Window {
             Rectangle {
                 y: root.arriba;
                 height: parent.height - root.arriba - barra.height;
-                v-cobros := VistaCobros { visible: root.pestana == 1; y: root.pestana == 1 ? 0px : 18px; animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); } changed y => { } }
+                v-cobros := VistaCobros { con-guia: root.guia-vista == 3; visible: root.pestana == 1; y: root.pestana == 1 ? 0px : 18px; animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); } changed y => { } }
                 v-prestamos := VistaPrestamos { visible: root.pestana == 2; y: root.pestana == 2 ? 0px : 18px; animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); } changed y => { } cartera <=> root.cartera; ir(i) => { root.pestana = i; } filtrar => { root.menu = 5; } }
                 v-clientes := VistaClientes { visible: root.pestana == 3; y: root.pestana == 3 ? 0px : 18px; animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); } changed y => { } cartera <=> root.cartera; ir(i) => { root.pestana = i; } }
                 v-dinero := VistaDinero { visible: root.pestana == 4; y: root.pestana == 4 ? 0px : 18px; animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); } changed y => { } volver => { root.pestana = 0; } menu(i) => { root.menu = i; } }
@@ -1323,6 +1356,7 @@ export component App inherits Window {
                 Segmentos { opciones: ["Oscuro", "Claro", "Automático"]; elegido <=> root.a-tema; cambiado(i) => { Acciones.cambiar-tema(i); } }
             }
             Interruptor { nombre: "Recordarme los cobros"; detalle: "7:30, 11:00, 4:00 y 8:00 de la noche"; puesto <=> root.a-aviso; cambiado(si) => { Acciones.cambiar-aviso(si); } }
+            Tarjeta { VerticalLayout { Renglon { icono: Iconos.mensaje; texto: "Mensajes a tus clientes"; ultimo: true; tocado => { Acciones.abrir-avisar(); root.ver-mensaje = true; } } } }
             Interruptor { nombre: "Sonidos"; detalle: "Al cobrar y al prestar"; puesto <=> root.a-sonido; cambiado(si) => { Acciones.cambiar-sonido(si); } }
             VerticalLayout {
                 spacing: 10px;
@@ -1619,6 +1653,96 @@ export component App inherits Window {
             }
         }
 
+        // ------------------------------------------------ recordar a los clientes
+        p-avisar := Pagina {
+            abierta: root.abierto-avisar;
+            titulo: "Recordar cobros";
+            margen-arriba: root.arriba;
+            margen-abajo: root.abajo;
+            width: 100%;
+            height: 100%;
+            cerrar => { root.volver(); }
+            Segmentos { opciones: ["Hoy", "Mañana", "Atrasados"]; elegido <=> Datos.avisar-grupo; cambiado => { Acciones.elegir-avisar(); } }
+            if Datos.avisar-sigue != "": Rectangle {
+                border-radius: Tema.radio;
+                background: Tema.marca-fondo;
+                HorizontalLayout {
+                    padding: 14px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        Text { text: "Ahora sigue"; color: Tema.marca-tenue; font-size: 14px; }
+                        Text { text: Datos.avisar-sigue; color: white; font-size: 18px; font-weight: 700; overflow: elide; }
+                    }
+                    Boton { clase: 4; texto: "Parar"; tocado => { Acciones.parar-avisar(); } }
+                }
+            }
+            if Datos.avisar-sigue == "" && Datos.avisar-faltan > 0: Boton {
+                height: 54px;
+                icono: Iconos.mensaje;
+                abre: true;
+                texto: Datos.avisar-faltan == 1 ? "Enviar por WhatsApp" : "Enviar a los " + Datos.avisar-faltan;
+                tocado => { foco.focus(); Acciones.avisar-todos(); }
+            }
+            if Datos.avisar-faltan > 1: Nota { text: "Se abre cada chat con el mensaje escrito. Toca enviar, vuelve atrás y sigue el próximo."; }
+            if Datos.avisar.length == 0: Nota { text: Datos.avisar-grupo == 2 ? "Nadie está atrasado." : Datos.avisar-grupo == 1 ? "Mañana no le toca pagar a nadie." : "Hoy no le toca pagar a nadie."; font-size: 15px; }
+            if Datos.avisar.length > 0: Tarjeta { VerticalLayout {
+                for f[i] in Datos.avisar: Toque {
+                    height: 68px;
+                    accessible-role: button;
+                    accessible-label: (f.estado == 2 ? "Agregar teléfono de " : "Escribir a ") + f.nombre;
+                    accessible-action-default => { self.tocado(); }
+                    tocado => { Acciones.avisar-uno(f.cliente); }
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 12px;
+                        VerticalLayout { alignment: center; Avatar { iniciales: f.iniciales; } }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 3px;
+                            Text { text: f.nombre; color: Tema.tinta; font-size: 16px; font-weight: 600; overflow: elide; }
+                            Text { text: f.detalle; color: Tema.tenue; font-size: 13px; overflow: elide; }
+                        }
+                        if f.estado == 2: Text { text: "Agregar\nteléfono"; color: Tema.acento-letra; font-size: 13px; font-weight: 600; vertical-alignment: center; horizontal-alignment: right; }
+                        if f.estado == 1: Text { text: "Avisado"; color: Tema.tenue; font-size: 13px; vertical-alignment: center; }
+                        if f.estado != 2: VerticalLayout { alignment: center; Icono { trazo: f.estado == 1 ? Iconos.listo : Iconos.mensaje; tono: Tema.acento; lado: 22px; } }
+                    }
+                    if i + 1 < Datos.avisar.length: Rectangle { x: 14px; width: parent.width - 28px; y: parent.height - 1px; height: 1px; background: Tema.linea; }
+                }
+            } }
+            MasOpciones { texto: "Cambiar el mensaje"; icono: Iconos.editar; abierto <=> root.ver-mensaje; }
+            if root.ver-mensaje: VerticalLayout {
+                spacing: 12px;
+                CampoLargo { nombre: "Mensaje"; texto <=> root.a-mensaje; cambiado => { Acciones.guardar-mensaje(); } enfocado(y) => { p-avisar.enfocar-en(y); } }
+                Nota { text: "Lo que va entre llaves cambia solo con cada cliente. Toca para agregar:"; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    for v in [{ n: "Nombre", v: "{nombre}" }, { n: "Monto", v: "{monto}" }, { n: "Cuota", v: "{cuota}" }, { n: "Cuándo", v: "{cuando}" }]: Toque {
+                        horizontal-stretch: 1;
+                        height: 40px;
+                        border-radius: 13px;
+                        background: Tema.hundido;
+                        accessible-role: button;
+                        accessible-label: "Agregar " + v.n;
+                        accessible-action-default => { self.tocado(); }
+                        tocado => { root.a-mensaje += " " + v.v; Acciones.guardar-mensaje(); }
+                        Text { text: v.n; color: Tema.tinta; font-size: 14px; font-weight: 600; }
+                    }
+                }
+                Text { text: "Así le llega"; color: Tema.tenue; font-size: 14px; font-weight: 500; }
+                Rectangle {
+                    border-radius: 14px;
+                    background: Tema.acento-suave;
+                    VerticalLayout { padding: 14px; Text { text: Datos.avisar-ejemplo; color: Tema.tinta; font-size: 15px; wrap: word-wrap; } }
+                }
+                if Datos.mensaje-propio: Boton { clase: 1; icono: Iconos.renovar; texto: "Volver al mensaje original"; tocado => { Acciones.mensaje-de-antes(); } }
+            }
+            Interruptor { nombre: "Prepararlos cada mañana"; detalle: "Con el aviso de las 7:30 te sale el botón para enviarlos"; puesto <=> root.a-avisar; cambiado(si) => { Acciones.cambiar-avisar(si); } }
+        }
+
         // ------------------------------------------------ formulario de cliente
         p-cliente := Pagina {
             abierta: root.form-cliente;
@@ -1641,18 +1765,20 @@ export component App inherits Window {
             property <{titulo: string, texto: string}> paso: [
                 { titulo: "Aquí prestas", texto: "Pon a quién, cuánto y en cuántas cuotas. La app calcula lo demás." },
                 { titulo: "Aquí cobras", texto: "Quién te paga hoy y quién se atrasó. Tocas Cobrar y queda anotado." },
+                { titulo: "Recuérdales por WhatsApp", texto: "Toca una vez y te abre cada chat con el mensaje ya escrito, con su nombre y su monto." },
                 { titulo: "Tus clientes", texto: "Cada uno con lo que debe, sus préstamos activos y los que ya terminó." },
                 { titulo: "Tu dinero", texto: "Lo que tienes prestado, lo que está libre y lo que has ganado. Tócalo para ver más." },
                 { titulo: "Ajustes", texto: "Tu interés, los recordatorios y tu cuenta. Aquí puedes volver a ver esta guía." },
             ][root.guia-vista - 1];
             property <length> pestana-ancho: self.width / 4;
-            property <int> en-barra: root.guia-vista == 2 ? 1 : root.guia-vista == 3 ? 2 : root.guia-vista == 5 ? 3 : -1;
+            property <int> en-barra: root.guia-vista == 2 ? 1 : root.guia-vista == 4 ? 2 : root.guia-vista == 6 ? 3 : -1;
+            property <bool> en-recordar: root.guia-vista == 3;
             // Hueco que deja a la vista lo que se señala.
-            property <length> hx: en-barra >= 0 ? pestana-ancho * en-barra + 6px : root.guia-vista == 1 ? v-inicio.en-prestar.x : v-inicio.en-dinero.x - 8px;
-            property <length> hy: en-barra >= 0 ? barra.y + 3px : root.guia-vista == 1 ? v-inicio.en-prestar.y - 2px : v-inicio.en-dinero.y - 8px;
-            property <length> hw: en-barra >= 0 ? pestana-ancho - 12px : root.guia-vista == 1 ? v-inicio.ancho-prestar : self.width - 2 * hx;
-            property <length> hh: en-barra >= 0 ? 56px : root.guia-vista == 1 ? 88px : v-inicio.alto-dinero + 16px;
-            function sigue() { if (root.guia == 5) { root.cerrar-guia(); } else { root.guia += 1; } }
+            property <length> hx: en-barra >= 0 ? pestana-ancho * en-barra + 6px : en-recordar ? self.width - Tema.margen - v-cobros.ancho-recordar - 4px : root.guia-vista == 1 ? v-inicio.en-prestar.x : v-inicio.en-dinero.x - 8px;
+            property <length> hy: en-barra >= 0 ? barra.y + 3px : en-recordar ? root.arriba + 6px : root.guia-vista == 1 ? v-inicio.en-prestar.y - 2px : v-inicio.en-dinero.y - 8px;
+            property <length> hw: en-barra >= 0 ? pestana-ancho - 12px : en-recordar ? v-cobros.ancho-recordar + 8px : root.guia-vista == 1 ? v-inicio.ancho-prestar : self.width - 2 * hx;
+            property <length> hh: en-barra >= 0 ? 56px : en-recordar ? 48px : root.guia-vista == 1 ? 88px : v-inicio.alto-dinero + 16px;
+            function sigue() { if (root.guia == 6) { root.cerrar-guia(); } else { root.guia += 1; } }
             opacity: root.guia != 0 ? 1 : 0;
             visible: self.opacity > 0;
             animate opacity { duration: 220ms; }
@@ -1722,9 +1848,9 @@ export component App inherits Window {
                             Text { text: root.h-titulo; color: Tema.tinta; font-size: 22px; font-weight: 700; wrap: word-wrap; }
                             if root.h-texto != "": Nota { text: root.h-texto; font-size: 15px; }
                         }
-                        if root.h-enlaces: VerticalLayout { alignment: start; BotonIcono { icono: Iconos.mensaje; tono: Tema.acento; nombre: "Recordar por WhatsApp"; tocado => { root.h-recordar(); } } }
                         if root.h-enlaces: VerticalLayout { alignment: start; Pastilla { texto: "Ver ›"; nombre: "Ver préstamo"; tocado => { root.h-ver(); } } }
                     }
+                    if root.h-enlaces: Pastilla { icono: Iconos.mensaje; texto: "Recordar por WhatsApp"; tocado => { root.h-recordar(); } }
                     if root.h-formas.length > 0: Segmentos { opciones: root.h-formas; elegido <=> root.h-forma; cambiado => { foco.focus(); Acciones.calcular-hoja(); } }
                     if root.h-pide-monto != "": Campo { nombre: root.h-pide-monto; prefijo: "S/"; sugerencia: "0"; tipo: decimal; texto <=> root.h-monto; cambiado => { Acciones.calcular-hoja(); } }
                     if !root.h-enlaces && root.h-opcion != "": Interruptor { nombre: root.h-opcion; detalle: root.h-opcion-detalle; puesto <=> root.h-opcion-puesta; cambiado => { Acciones.calcular-hoja(); } }

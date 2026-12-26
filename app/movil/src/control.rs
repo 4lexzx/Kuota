@@ -47,6 +47,8 @@ enum Reversible {
     Importacion,
 }
 
+/// Si se tarda más que esto en volver de WhatsApp, ya no se abre el siguiente chat solo.
+const TURNO: u64 = 300;
 const GUIA: &str = "guia-vista";
 
 pub struct Control {
@@ -71,6 +73,9 @@ pub struct Control {
     nube: Option<Servidor>,
     cuenta: RefCell<Option<Cuenta>>,
     reloj_nube: slint::Timer,
+    /// Recordatorios uno tras otro: cuándo se abrió el último chat.
+    turno: Cell<Option<std::time::Instant>>,
+    reloj_turno: slint::Timer,
     /// Hay un envío en curso, y si algo cambió mientras tanto.
     enviando: Cell<bool>,
     otra_vez: Cell<bool>,
@@ -265,6 +270,8 @@ pub fn conectar(app: &App, carpeta: &Path) {
         nube: if fallo.is_none() { Servidor::de_la_app() } else { None },
         cuenta: RefCell::new(Cuenta::leer(carpeta)),
         reloj_nube: slint::Timer::default(),
+        turno: Cell::default(),
+        reloj_turno: slint::Timer::default(),
         enviando: Cell::default(),
         otra_vez: Cell::default(),
         sin_elegir: Cell::default(),
@@ -281,6 +288,9 @@ pub fn conectar(app: &App, carpeta: &Path) {
     c.dar_guia();
     actualizar::limpiar(carpeta);
     c.buscar_version(false);
+    if plataforma::pidio_avisar() {
+        c.abrir_avisar();
+    }
     if let Some(e) = fallo {
         app.invoke_avisar(format!("No se pudo abrir tu base de datos. Lo que registres no se guardará. {e}").into(), false);
     } else if let Some(e) = copia {
@@ -298,7 +308,32 @@ pub fn conectar(app: &App, carpeta: &Path) {
         }};
     }
     al!(on_cobrar, |c, p, n| c.pedir_cobro(p.into(), n.into()));
-    al!(on_recordar, |c, p, n| c.recordar(p.into(), n.into()));
+    al!(on_abrir_avisar, |c| c.abrir_avisar());
+    al!(on_elegir_avisar, |c| {
+        c.parar_turno();
+        c.pintar_avisar();
+    });
+    al!(on_avisar_uno, |c, id| {
+        c.parar_turno();
+        c.avisar_a(id.into());
+    });
+    al!(on_avisar_todos, |c| c.avisar_siguiente());
+    al!(on_parar_avisar, |c| c.parar_turno());
+    al!(on_guardar_mensaje, |c| c.guardar_mensaje());
+    al!(on_mensaje_de_antes, |c| {
+        c.ajustar("mensajeCobro", "");
+        c.leer_mensaje();
+        c.pintar_avisar();
+    });
+    al!(on_cambiar_avisar, |c, si| {
+        c.ajustar("avisarClientes", if si { "1" } else { "0" });
+        // Van con el aviso de la mañana: sin él, no saldrían.
+        if si && !c.ui().get_a_aviso() {
+            c.ui().set_a_aviso(true);
+            c.ajustar("recordatorios", "1");
+            plataforma::avisos(true);
+        }
+    });
     al!(on_deshacer, |c| c.deshacer());
     al!(on_abrir_prestamo, |c, id| c.abrir_prestamo(id.into()));
     al!(on_abrir_cliente, |c, id| c.abrir_cliente(id.into()));
@@ -504,6 +539,7 @@ impl Control {
         self.pintar_clientes();
         self.pintar_prestamo();
         self.pintar_cliente();
+        self.pintar_avisar();
         let lista = respaldos(&self.carpeta.join("respaldos"));
         self.ui().global::<Datos>().set_respaldos(modelo(lista.iter().map(|f| f.local().into()).collect()));
         self.programar_nube(4);
@@ -1098,10 +1134,159 @@ impl Control {
     }
 
     fn recordar(&self, id: i64, numero: i64) {
-        let c = self.por_cobrar(id, numero);
-        if let Some(c) = c {
-            self.enviar(&c.telefono, &informes::recordatorio(&c, &self.negocio(), self.hoy.get()));
+        if let Some(c) = self.por_cobrar(id, numero) {
+            let r = &informes::recados(&[c])[0];
+            if informes::enlace_whatsapp(&r.primero.telefono, "").is_some() {
+                self.anotar_avisado(r.primero.cliente_id);
+            }
+            self.enviar(&r.primero.telefono, &self.redactar(r));
         }
+    }
+
+    // -------------------------------------------------- recordar a clientes
+
+    fn mensaje(&self) -> String {
+        self.base.borrow().ajuste("mensajeCobro").filter(|m| !m.trim().is_empty()).unwrap_or_else(|| informes::mensaje_base(&self.negocio()))
+    }
+
+    fn redactar(&self, r: &informes::Recado) -> String {
+        informes::redactar(&self.mensaje(), r, self.hoy.get())
+    }
+
+    fn leer_mensaje(&self) {
+        self.ui().set_a_mensaje(self.mensaje().into());
+    }
+
+    fn guardar_mensaje(&self) {
+        let escrito: String = self.ui().get_a_mensaje().trim().chars().take(1500).collect();
+        // El original no se guarda: así sigue al nombre del negocio si cambia.
+        let propio = escrito != informes::mensaje_base(&self.negocio());
+        self.ajustar("mensajeCobro", if propio { &escrito } else { "" });
+        self.pintar_avisar();
+        self.programar_nube(4);
+    }
+
+    /// A quiénes toca escribirles: 0 los de hoy, 1 los de mañana, 2 los atrasados.
+    fn recados(&self, grupo: i32) -> Vec<informes::Recado> {
+        let hoy = self.hoy.get();
+        let p = informes::panel(&self.prestamos.borrow(), hoy);
+        informes::recados(&match grupo {
+            0 => p.hoy,
+            1 => p.semana.into_iter().filter(|c| c.fecha == hoy.mas(1)).collect(),
+            _ => p.vencidas,
+        })
+    }
+
+    fn abrir_avisar(&self) {
+        let ui = self.ui();
+        let grupo = [0, 2, 1].into_iter().find(|g| !self.recados(*g).is_empty()).unwrap_or(0);
+        ui.global::<Datos>().set_avisar_grupo(grupo);
+        ui.set_ver_mensaje(false);
+        self.leer_mensaje();
+        self.parar_turno();
+        self.pintar_avisar();
+        ui.set_abierto_avisar(true);
+    }
+
+    /// Los de la lista que tienen teléfono y a los que hoy no se les escribió.
+    fn por_avisar(&self) -> Vec<informes::Recado> {
+        let ya = avisados(&self.carpeta, self.hoy.get());
+        let mut lista = self.recados(self.ui().global::<Datos>().get_avisar_grupo());
+        lista.retain(|r| !ya.contains(&r.primero.cliente_id) && informes::enlace_whatsapp(&r.primero.telefono, "").is_some());
+        lista
+    }
+
+    fn pintar_avisar(&self) {
+        let (ui, hoy) = (self.ui(), self.hoy.get());
+        let d = ui.global::<Datos>();
+        let ya = avisados(&self.carpeta, hoy);
+        let lista = self.recados(d.get_avisar_grupo());
+        let ejemplo = lista.first().map_or_else(
+            || {
+                let c = PorCobrar {
+                    prestamo: 0, cliente_id: 0, numero: 3, de: 8, fecha: hoy, monto: 5_000, interes: 0, dado: 0,
+                    aplazada: false, libre: false, cliente: "Rosa".into(), telefono: String::new(),
+                };
+                self.redactar(&informes::recados(&[c])[0])
+            },
+            |r| self.redactar(r),
+        );
+        d.set_avisar_ejemplo(ejemplo.into());
+        d.set_mensaje_propio(self.base.borrow().ajuste("mensajeCobro").is_some_and(|m| !m.trim().is_empty()));
+        d.set_avisar_faltan(self.por_avisar().len() as i32);
+        d.set_avisar(modelo(
+            lista
+                .iter()
+                .map(|r| {
+                    let c = &r.primero;
+                    let que = if r.cuotas > 1 { format!("{} cuotas", r.cuotas) } else if c.libre { "Pagos libres".into() } else { format!("Cuota {}/{}", c.numero, c.de) };
+                    FilaAviso {
+                        cliente: c.cliente_id as i32,
+                        nombre: c.cliente.as_str().into(),
+                        iniciales: iniciales(&c.cliente).into(),
+                        detalle: format!("{} · {que}", formatear(r.monto)).into(),
+                        estado: if informes::enlace_whatsapp(&c.telefono, "").is_none() { 2 } else { i32::from(ya.contains(&c.cliente_id)) },
+                    }
+                })
+                .collect(),
+        ));
+    }
+
+    fn anotar_avisado(&self, cliente: i64) {
+        let hoy = self.hoy.get();
+        let mut ya = avisados(&self.carpeta, hoy);
+        ya.insert(cliente);
+        let ids: Vec<String> = ya.iter().map(i64::to_string).collect();
+        let _ = std::fs::write(self.carpeta.join(AVISADOS), format!("{}\n{}", hoy.iso(), ids.join("\n")));
+    }
+
+    /// Abre el chat de un cliente de la lista, o su ficha si no tiene teléfono.
+    fn avisar_a(&self, id: i64) {
+        let lista = self.recados(self.ui().global::<Datos>().get_avisar_grupo());
+        let Some(r) = lista.iter().find(|r| r.primero.cliente_id == id) else { return };
+        if informes::enlace_whatsapp(&r.primero.telefono, "").is_none() {
+            let cliente = self.clientes.borrow().iter().find(|c| c.id == id).cloned();
+            if let Some(c) = cliente {
+                self.formulario_cliente(&c);
+            }
+            return;
+        }
+        self.anotar_avisado(id);
+        self.enviar(&r.primero.telefono, &self.redactar(r));
+        self.pintar_avisar();
+    }
+
+    /// WhatsApp no deja que otra app envíe por su cuenta: se abre un chat, la
+    /// persona toca enviar y, al volver, se abre el que sigue.
+    fn avisar_siguiente(&self) {
+        self.parar_turno();
+        if let Some(r) = self.por_avisar().first() {
+            self.turno.set(Some(std::time::Instant::now()));
+            self.avisar_a(r.primero.cliente_id);
+        }
+    }
+
+    fn parar_turno(&self) {
+        self.turno.set(None);
+        self.reloj_turno.stop();
+        self.ui().global::<Datos>().set_avisar_sigue("".into());
+    }
+
+    fn seguir_turno(&self) {
+        let Some(salio) = self.turno.take() else { return };
+        if salio.elapsed().as_secs() > TURNO || !self.ui().get_abierto_avisar() {
+            return;
+        }
+        let Some(r) = self.por_avisar().into_iter().next() else {
+            return self.avisar("Listo, no queda nadie por avisar");
+        };
+        self.ui().global::<Datos>().set_avisar_sigue(r.primero.cliente.into());
+        // Un momento para poder parar.
+        self.reloj_turno.start(slint::TimerMode::SingleShot, std::time::Duration::from_millis(1800), || {
+            if let Some(c) = CONTROL.with_borrow(Clone::clone) {
+                c.avisar_siguiente();
+            }
+        });
     }
 
     fn escribir_cliente(&self) {
@@ -1694,6 +1879,7 @@ impl Control {
         ui.set_a_tema(b.ajuste("tema").and_then(|t| t.parse().ok()).unwrap_or(0));
         ui.set_a_sonido(b.ajuste("sonidos").as_deref() != Some("0"));
         ui.set_a_aviso(b.ajuste("recordatorios").as_deref() != Some("0"));
+        ui.set_a_avisar(b.ajuste("avisarClientes").as_deref() == Some("1"));
     }
 
     fn guardar_ajustes(&self) {
@@ -1969,6 +2155,10 @@ impl Control {
             self.refrescar();
         }
         self.programar_nube(1);
+        if plataforma::pidio_avisar() && !self.ui().get_bienvenida() {
+            self.abrir_avisar();
+        }
+        self.seguir_turno();
         if self.buscado.get().is_none_or(|t| t.elapsed().as_secs() > 6 * 3600) {
             self.buscar_version(false);
         }

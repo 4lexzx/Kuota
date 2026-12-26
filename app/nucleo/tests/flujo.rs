@@ -230,3 +230,23 @@ fn recordatorios_solo_si_falta_cobrar() {
     b.cobrar(p, 1, toca, false).unwrap();
     assert_eq!((aviso(toca, false), aviso(toca, true)), (None, None));
 }
+
+#[test]
+fn un_mensaje_por_cliente() {
+    let (b, c, _) = nueva();
+    b.crear_prestamo(c, &cond(10_000, 1)).unwrap();
+    let otro = b.guardar_cliente(&Cliente { nombre: "Luis {monto}".into(), ..Default::default() }).unwrap();
+    b.crear_prestamo(otro, &cond(10_000, 2)).unwrap();
+    let todos: Vec<_> = b.prestamos(hoy()).unwrap().iter().filter_map(|p| informes::pendientes(p).into_iter().next()).collect();
+    let lista = informes::recados(&todos);
+    assert_eq!((todos.len(), lista.len()), (3, 2));
+    let de = |id| lista.iter().find(|r| r.primero.cliente_id == id).unwrap();
+    assert_eq!((de(c).cuotas, de(c).monto), (2, todos.iter().filter(|x| x.cliente_id == c).map(|x| x.monto).sum()));
+    let base = informes::mensaje_base("Mi tienda");
+    let dia = de(c).primero.fecha;
+    let t = informes::redactar(&base, de(c), dia);
+    assert!(t.starts_with("Hola Rosa, te escribo de Mi tienda.") && t.contains("(2 cuotas), que vence hoy") && !t.contains('{'), "{t}");
+    assert!(informes::redactar(&base, de(c), dia.mas(1)).contains("venció el"));
+    let t = informes::redactar("{nombre}: {cuota}, {cuando}", de(otro), de(otro).primero.fecha.mas(-1));
+    assert_eq!(t, "Luis {monto}: cuota 1 de 2, vence mañana");
+}

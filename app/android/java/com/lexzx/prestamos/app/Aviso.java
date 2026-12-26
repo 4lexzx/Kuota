@@ -25,6 +25,9 @@ public final class Aviso extends BroadcastReceiver {
 
     static native String texto(String carpeta, boolean repaso);
 
+    /** Cuántos clientes de hoy faltan avisar por WhatsApp; 0 si no se pidió. */
+    static native int porAvisar(String carpeta);
+
     /** La versión publicada, si es más nueva que esta. */
     static native String novedad();
 
@@ -81,7 +84,7 @@ public final class Aviso extends BroadcastReceiver {
                 boolean repaso = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) >= 10;
                 String t = texto(c.getFilesDir().getPath(), repaso);
                 if (t != null) {
-                    mostrar(c, t);
+                    mostrar(c, t, porAvisar(c.getFilesDir().getPath()));
                 } else {
                     quitar(c);
                 }
@@ -122,7 +125,7 @@ public final class Aviso extends BroadcastReceiver {
                 .build());
     }
 
-    private static void mostrar(Context c, String t) {
+    private static void mostrar(Context c, String t, int porAvisar) {
         int corte = t.indexOf('\n');
         NotificationManager m = c.getSystemService(NotificationManager.class);
         // Un canal ya creado no puede cambiar de sonido: se usa otro y se borran los de antes.
@@ -135,14 +138,20 @@ public final class Aviso extends BroadcastReceiver {
         m.createNotificationChannel(canal);
         PendingIntent abrir = PendingIntent.getActivity(c, 0, new Intent(c, Principal.class), PendingIntent.FLAG_IMMUTABLE);
         String cuerpo = t.substring(corte + 1);
-        m.notify(1, new Notification.Builder(c, CANAL)
+        Notification.Builder n = new Notification.Builder(c, CANAL)
                 .setSmallIcon(R.drawable.marca_blanca)
                 .setColor(0xFF0A7F55)
                 .setContentTitle(t.substring(0, corte))
                 .setContentText(cuerpo.replace("\n", " · "))
                 .setStyle(new Notification.BigTextStyle().bigText(cuerpo))
                 .setContentIntent(abrir)
-                .setAutoCancel(true)
-                .build());
+                .setAutoCancel(true);
+        if (porAvisar > 0) {
+            PendingIntent avisar = PendingIntent.getActivity(c, 1,
+                    new Intent(c, Principal.class).setAction(Principal.AVISAR), PendingIntent.FLAG_IMMUTABLE);
+            n.addAction(new Notification.Action.Builder(null,
+                    porAvisar == 1 ? "Avisar a 1 cliente" : "Avisar a " + porAvisar + " clientes", avisar).build());
+        }
+        m.notify(1, n.build());
     }
 }

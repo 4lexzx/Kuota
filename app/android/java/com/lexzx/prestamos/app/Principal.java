@@ -24,6 +24,8 @@ public final class Principal extends NativeActivity {
         System.loadLibrary("prestamos");
     }
 
+    /** Desde la notificación: abrir la lista para recordarles a los clientes. */
+    static final String AVISAR = "com.lexzx.prestamos.app.AVISAR";
     private static final int GUARDAR = 1;
     private static final int ELEGIR = 2;
     private static final int PERMISO = 3;
@@ -36,6 +38,8 @@ public final class Principal extends NativeActivity {
 
     static native void alVolver();
 
+    static native void pedirAvisar();
+
     static native void alElegir(String ruta);
 
     static native void alGuardar(boolean bien);
@@ -46,6 +50,10 @@ public final class Principal extends NativeActivity {
 
     @Override
     protected void onCreate(Bundle estado) {
+        // Antes de super: ahí arranca la app, que lo pregunta al empezar.
+        if (estado == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            mirarAvisar(getIntent());
+        }
         super.onCreate(estado);
         if (estado != null) {
             porGuardar = estado.getString("porGuardar");
@@ -64,6 +72,18 @@ public final class Principal extends NativeActivity {
         super.onSaveInstanceState(estado);
         estado.putString("porGuardar", porGuardar);
         estado.putString("porInstalar", porInstalar);
+    }
+
+    private static void mirarAvisar(Intent i) {
+        if (AVISAR.equals(i.getAction())) {
+            pedirAvisar();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        mirarAvisar(i);
     }
 
     @Override

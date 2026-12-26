@@ -297,13 +297,14 @@ fn main() {
         a.invoke_aceptar_hoja();
         assert!(!p.app.get_hoja() && !p.app.get_bienvenida());
         p.foto("01-inicio");
-        // La guía sale al entrar y pasa por sus cinco partes.
-        for i in 1..=5 {
+        // La guía sale al entrar y pasa por sus seis partes.
+        for i in 1..=6 {
             assert_eq!(p.app.get_guia(), i);
             p.esperar(500);
+            assert_eq!(p.app.get_pestana(), i32::from(i == 3));
             p.foto(&format!("02-guia-{i}"));
             // «Siguiente» está abajo a la derecha de su tarjeta: se toca lo señalado.
-            p.app.set_guia(if i < 5 { i + 1 } else { 0 });
+            p.app.set_guia(if i < 6 { i + 1 } else { 0 });
         }
         a.invoke_guia_vista();
         let otra = prestamos::preparar(&datos).unwrap();
@@ -399,6 +400,52 @@ fn main() {
     p.app.set_modo_cobros(1);
     p.foto("06-calendario");
     p.app.set_modo_cobros(0);
+
+    // Recordarles a todos: un chat tras otro, y nadie recibe dos.
+    p.tocar(w - 60.0, 30.0);
+    p.esperar(350);
+    assert!(p.app.get_abierto_avisar(), "no abrió los recordatorios");
+    p.foto("08a-recordar");
+    let mut enviados = 0;
+    for grupo in 0..3 {
+        d.set_avisar_grupo(grupo);
+        a.invoke_elegir_avisar();
+        let faltan = d.get_avisar_faltan();
+        enviados += faltan;
+        if faltan > 0 {
+            a.invoke_avisar_todos();
+            p.esperar(100);
+            if faltan > 1 {
+                assert!(d.get_avisar_sigue() != "" && d.get_avisar_faltan() == faltan - 1, "abrió más de uno a la vez");
+                p.foto("08b-sigue");
+                a.invoke_parar_avisar();
+                p.esperar(2200);
+                assert_eq!(d.get_avisar_faltan(), faltan - 1, "no paró");
+                a.invoke_avisar_todos();
+            }
+            p.esperar(2100 * faltan as u64);
+        }
+        assert_eq!(d.get_avisar_faltan(), 0);
+        assert!(d.get_avisar_sigue() == "" && d.get_avisar().iter().all(|f| f.estado != 0));
+    }
+    assert!(enviados > 1);
+    p.foto("08c-avisados");
+    p.app.set_ver_mensaje(true);
+    p.app.set_a_mensaje("Hola {nombre}, son {monto}".into());
+    a.invoke_guardar_mensaje();
+    assert!(d.get_mensaje_propio() && d.get_avisar_ejemplo().contains("S/ ") && !d.get_avisar_ejemplo().contains('{'));
+    a.invoke_mensaje_de_antes();
+    assert!(!d.get_mensaje_propio() && p.app.get_a_mensaje().contains("Créditos El Sol"));
+    p.foto("08d-mensaje");
+    p.arrastrar(h * 0.8, h * 0.1);
+    p.foto("08e-mensaje-abajo");
+    p.app.set_ver_mensaje(false);
+    assert_eq!(prestamos::faltan_avisar(&datos), 0);
+    a.invoke_cambiar_avisar(true);
+    std::fs::remove_file(datos.join("avisados")).unwrap();
+    assert!(prestamos::faltan_avisar(&datos) > 0, "la notificación no ofrecería avisar");
+    p.atras();
+    assert!(!p.app.get_abierto_avisar());
 
     // Cobrar desde la lista y deshacer.
     let antes = d.get_cobros().row_count();

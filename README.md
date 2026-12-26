@@ -12,6 +12,7 @@ falta cobrar y cuánto has ganado. Funciona sin internet, con los datos dentro d
   historial de todo lo que entró y salió.
 - **Clientes** con sus préstamos activos y los culminados por separado.
 - **Recordatorios** en la mañana, y durante el día solo si falta cobrar.
+- **Mensajes de cobro por WhatsApp**: a uno o a todos los del día, uno tras otro, con tu propio texto.
 - **Cuenta opcional**: con Google o con un correo, los datos se guardan solos en la nube y
   vuelven al cambiar de celular.
 - Copias de seguridad y exportación a Excel.

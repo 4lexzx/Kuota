@@ -109,6 +109,22 @@ mod interno {
         v.and_then(|v| env.new_string(v).ok()).map_or(std::ptr::null_mut(), JString::into_raw)
     }
 
+    static AVISAR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    /// Se entró tocando «Avisar» en la notificación.
+    pub fn pidio_avisar() -> bool {
+        AVISAR.swap(false, std::sync::atomic::Ordering::SeqCst)
+    }
+
+    #[no_mangle]
+    extern "system" fn Java_com_lexzx_prestamos_app_Principal_pedirAvisar(_: JNIEnv, _: JClass) {
+        AVISAR.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    #[no_mangle]
+    extern "system" fn Java_com_lexzx_prestamos_app_Aviso_porAvisar(mut env: JNIEnv, _: JClass, carpeta: JString) -> jni::sys::jint {
+        texto(&mut env, &carpeta).map_or(0, |c| crate::faltan_avisar(Path::new(&c)))
+    }
+
     /// Texto del recordatorio ("título\ncuerpo"), con la app cerrada.
     #[no_mangle]
     extern "system" fn Java_com_lexzx_prestamos_app_Aviso_texto(mut env: JNIEnv, _: JClass, carpeta: JString, repaso: jni::sys::jboolean) -> jstring {
@@ -122,8 +138,13 @@ mod interno {
 #[cfg(not(target_os = "android"))]
 mod interno {
     use std::path::Path;
+    /// En la PC solo sirve para probar: como si se volviera enseguida.
     pub fn abrir_enlace(url: &str) {
         println!("abrir: {url}");
+        crate::control::en_pantalla(|c| c.al_volver());
+    }
+    pub fn pidio_avisar() -> bool {
+        false
     }
     pub fn compartir(texto: &str) {
         println!("compartir: {texto}");

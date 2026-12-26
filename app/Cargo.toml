@@ -3,7 +3,7 @@ resolver = "2"
 members = ["nucleo", "movil"]
 
 [workspace.package]
-version = "2.6.1"
+version = "2.7.0"
 edition = "2021"
 
 # El APK busca ocupar poco: optimizar por tamaño donde no se nota

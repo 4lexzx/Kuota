@@ -371,6 +371,36 @@ export component Campo inherits VerticalLayout {
     }
 }
 
+// Texto de varias líneas: crece con lo que se escribe.
+export component CampoLargo inherits Rectangle {
+    in property <string> nombre;
+    in-out property <string> texto;
+    callback cambiado();
+    callback enfocado(length);
+    height: max(110px, entrada.preferred-height + 28px);
+    border-radius: 14px;
+    background: Tema.campo;
+    border-width: entrada.has-focus ? 2px : 1px;
+    border-color: entrada.has-focus ? Tema.acento : Tema.borde;
+    TouchArea { clicked => { entrada.focus(); } }
+    entrada := TextInput {
+        x: 14px;
+        y: 14px;
+        width: parent.width - 28px;
+        height: parent.height - 28px;
+        text <=> root.texto;
+        single-line: false;
+        wrap: word-wrap;
+        color: Tema.tinta;
+        selection-background-color: Tema.acento;
+        selection-foreground-color: Tema.sobre-acento;
+        font-size: 16px;
+        accessible-label: root.nombre;
+        edited => { root.cambiado(); }
+        changed has-focus => { if (self.has-focus) { root.enfocado(root.absolute-position.y); } }
+    }
+}
+
 // Fecha escrita (dd/mm/aaaa) con botones para moverla un día.
 export component CampoFecha inherits HorizontalLayout {
     in property <string> nombre;

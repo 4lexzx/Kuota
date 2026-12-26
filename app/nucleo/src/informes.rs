@@ -10,6 +10,7 @@ use std::fmt::Write;
 #[derive(Clone, Debug)]
 pub struct PorCobrar {
     pub prestamo: i64,
+    pub cliente_id: i64,
     pub numero: i64,
     pub de: i64,
     pub fecha: Fecha,
@@ -55,6 +56,7 @@ pub fn pendientes(p: &Prestamo) -> Vec<PorCobrar> {
         .filter(|(c, a)| !c.pagada && a.a_cobrar > 0)
         .map(|(c, a)| PorCobrar {
             prestamo: p.id,
+            cliente_id: p.cliente_id,
             numero: c.numero,
             de: p.resumen.cuotas,
             fecha: c.fecha,
@@ -270,21 +272,60 @@ fn saludo(cliente: &str, negocio: &str) -> String {
     if negocio.is_empty() {
         format!("Hola {cliente}.")
     } else {
-        format!("Hola {cliente}, te escribimos de {negocio}.")
+        format!("Hola {cliente}, te escribo de {negocio}.")
     }
 }
 
-pub fn recordatorio(c: &PorCobrar, negocio: &str, hoy: Fecha) -> String {
+/// Un mensaje de cobro: todo lo que un cliente debe en el mismo grupo de cobros.
+#[derive(Clone, Debug)]
+pub struct Recado {
+    pub primero: PorCobrar,
+    pub cuotas: usize,
+    pub monto: i64,
+}
+
+/// Junta los cobros por cliente, para no escribirle dos veces a la misma persona.
+pub fn recados(cobros: &[PorCobrar]) -> Vec<Recado> {
+    let mut lista: Vec<Recado> = vec![];
+    for c in cobros {
+        match lista.iter_mut().find(|r| r.primero.cliente_id == c.cliente_id) {
+            Some(r) => {
+                r.cuotas += 1;
+                r.monto += c.monto;
+                if c.fecha < r.primero.fecha {
+                    r.primero = c.clone();
+                }
+            }
+            None => lista.push(Recado { primero: c.clone(), cuotas: 1, monto: c.monto }),
+        }
+    }
+    lista
+}
+
+/// El mensaje que trae la app. Entre llaves va lo que cambia con cada cliente.
+pub fn mensaje_base(negocio: &str) -> String {
+    format!("{}\n\nTe recuerdo tu pago de {{monto}} ({{cuota}}), que {{cuando}}.\n\n¡Gracias!", saludo("{nombre}", negocio))
+}
+
+pub fn redactar(plantilla: &str, r: &Recado, hoy: Fecha) -> String {
+    let c = &r.primero;
+    let cuota = match (r.cuotas, c.de) {
+        (2.., _) => format!("{} cuotas", r.cuotas),
+        (_, 1) => "pago único".into(),
+        _ => format!("cuota {} de {}", c.numero, c.de),
+    };
     let cuando = match c.fecha.0 - hoy.0 {
         0 => "vence hoy".to_owned(),
         1 => "vence mañana".to_owned(),
         n if n < 0 => format!("venció el {}", c.fecha.local()),
         _ => format!("vence el {}", c.fecha.local()),
     };
-    format!(
-        "{}\n\nTu cuota {} de {} {cuando}.\nMonto a pagar: {}\n\n¡Gracias!",
-        saludo(&c.cliente, negocio), c.numero, c.de, formatear(c.monto)
-    )
+    // El nombre va al final: lo que escribió la persona no se toma como llave.
+    plantilla
+        .replace("{monto}", &formatear(r.monto))
+        .replace("{cuota}", &cuota)
+        .replace("{cuando}", &cuando)
+        .replace("{nombre}", &c.cliente)
 }
 
 /// Cada pago con lo que quedó debiendo después, del más antiguo al más nuevo.

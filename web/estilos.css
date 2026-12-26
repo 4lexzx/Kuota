@@ -36,7 +36,7 @@ a { color: var(--menta); }
 .boton.claro:hover { background: var(--marca-tenue); }
 
 /* Movimiento: lo visible entra al abrir y el resto, al bajar. Sin soporte del
-   navegador o con las animaciones apagadas, todo está a la vista. */
+   navegador o con las animaciones apagadas, todo queda en su sitio. */
 @property --parte { syntax: "<percentage>"; inherits: true; initial-value: 80%; }
 @keyframes subir { from { opacity: 0; transform: translateY(28px); } }
 /* En la portada nada empieza oculto: en un celular lento se vería vacía. */
@@ -61,8 +61,10 @@ a { color: var(--menta); }
   .tira li:hover .celular { transform: translateY(-8px); }
   details[open] p { animation: subir .3s ease-out; }
   @supports (animation-timeline: view()) {
-    h2, .apartado .texto > p, .apartado li, .ejemplo, .tira, .dos > div, .pasos li, .instalar .boton, .lista {
-      animation: subir linear both; animation-timeline: view(); animation-range: entry 0% entry 90%;
+    /* Solo se mueven, nunca se ocultan: algo alto, como las capturas, en un
+       celular tardaba en verse hasta que entraba entero. */
+    h2, .apartado .texto > p, .apartado li, .ejemplo, .dos > div, .pasos li, .instalar .boton, .lista {
+      animation: entrar linear both; animation-timeline: view(); animation-range: entry 0% entry 60%;
     }
     .par .celular { animation: paralaje linear both; animation-timeline: view(); animation-range: cover 0% cover 55%; }
     .par .celular:last-child { animation-name: paralaje; animation-range: cover 5% cover 80%; }
