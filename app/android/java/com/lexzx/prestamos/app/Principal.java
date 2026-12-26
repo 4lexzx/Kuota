@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.SoundPool;
 import android.net.Uri;
 import android.os.Build;
@@ -45,9 +46,9 @@ public final class Principal extends NativeActivity {
         if (estado != null) {
             porGuardar = estado.getString("porGuardar");
         }
-        // Con el volumen de notificaciones: en silencio no suenan.
+        // Con el volumen multimedia: hay quien tiene las notificaciones en cero.
         sonidos = new SoundPool.Builder().setMaxStreams(2).setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
         cobro = sonidos.load(this, R.raw.cobro, 1);
         listo = sonidos.load(this, R.raw.listo, 1);
@@ -193,7 +194,10 @@ public final class Principal extends NativeActivity {
     }
 
     void sonar(String cual) {
-        sonidos.play("cobro".equals(cual) ? cobro : listo, 1, 1, 1, 0, 1);
+        // Ese volumen no respeta el modo silencio, así que se mira aparte.
+        if (getSystemService(AudioManager.class).getRingerMode() == AudioManager.RINGER_MODE_NORMAL) {
+            sonidos.play("cobro".equals(cual) ? cobro : listo, 1, 1, 1, 0, 1);
+        }
     }
 
     void vibrar() {
