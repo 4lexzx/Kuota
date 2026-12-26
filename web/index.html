@@ -8,20 +8,24 @@
 <meta name="theme-color" content="#0c4e3a">
 <link rel="canonical" href="https://kuota-prestamos.vercel.app/">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="icon" href="icono-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icono-180.png">
 <link rel="stylesheet" href="estilos.css">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_PE">
 <meta property="og:title" content="Kuota, gestor de préstamos y cobros">
 <meta property="og:description" content="Lo que prestas, lo que cobras y lo que ganas, en tu celular.">
 <meta property="og:url" content="https://kuota-prestamos.vercel.app/">
-<meta property="og:image" content="https://kuota-prestamos.vercel.app/compartir.png">
+<meta property="og:image" content="https://kuota-prestamos.vercel.app/compartir.png?v=2">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 <header class="portada">
   <div class="ancho">
     <div class="barra">
-      <a class="marca" href="./"><svg viewBox="140 60 232 392" aria-hidden="true"><path fill="#6ff0b8" d="M363 70.67A150 150 0 0 0 213 330.48Z"/><path fill="#fff" d="M299 181.52A150 150 0 0 1 149 441.33Z"/></svg>Kuota</a>
+      <a class="marca" href="./"><svg viewBox="134 46 244 420" aria-hidden="true"><path fill="#6ff0b8" d="M363 70.67A150 150 0 0 0 213 330.48Z"/><path fill="#fff" d="M299 181.52A150 150 0 0 1 149 441.33Z"/></svg>Kuota</a>
       <nav aria-label="Secciones"><a href="#funciones">Funciones</a><a href="#pantallas">Pantallas</a><a href="#instalar">Instalar</a><a href="#preguntas">Preguntas</a></nav>
     </div>
     <div class="cuerpo">
@@ -31,7 +35,7 @@
         <a class="boton claro" href="https://github.com/4lexzx/Kuota/releases/latest/download/Kuota.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Descargar para Android</a>
         <small>Android 8 o más nuevo · 21&nbsp;MB · Funciona sin internet</small>
       </div>
-      <div class="celular"><img src="capturas/inicio.webp" width="540" height="1140" alt="Pantalla de inicio: tu dinero dividido en prestado, libre y ganancia, y los cobros de hoy" fetchpriority="high"></div>
+      <div class="celular"><img src="capturas/inicio.webp" srcset="capturas/inicio-720.webp 720w, capturas/inicio.webp 1080w" sizes="(max-width: 860px) 256px, 316px" width="1080" height="2280" alt="Pantalla de inicio: tu dinero dividido en prestado, libre y ganancia, y los cobros de hoy" fetchpriority="high"></div>
     </div>
   </div>
 </header>
@@ -48,7 +52,7 @@
         <li><b>Aplazar</b>, si hoy no puede</li>
       </ul>
     </div>
-    <div class="par"><div class="celular"><img src="capturas/cobros.webp" width="540" height="1140" alt="Lista de cobros: atrasados y de hoy, cada uno con su botón Cobrar" decoding="async"></div><div class="celular"><img src="capturas/una-parte.webp" width="540" height="1140" alt="Cobro de una parte de la cuota, con la fecha para el resto" decoding="async"></div></div>
+    <div class="par"><div class="celular"><img src="capturas/cobros.webp" srcset="capturas/cobros-720.webp 720w, capturas/cobros.webp 1080w" sizes="(max-width: 860px) 45vw, 266px" width="1080" height="2280" alt="Lista de cobros: atrasados y de hoy, cada uno con su botón Cobrar" decoding="sync"></div><div class="celular"><img src="capturas/una-parte.webp" srcset="capturas/una-parte-720.webp 720w, capturas/una-parte.webp 1080w" sizes="(max-width: 860px) 45vw, 266px" width="1080" height="2280" alt="Cobro de una parte de la cuota, con la fecha para el resto" decoding="sync"></div></div>
   </div>
   <div class="apartado volteado">
     <div class="texto">
@@ -60,7 +64,7 @@
         <li>Si quieres, te los deja <b>listos cada mañana</b></li>
       </ul>
     </div>
-    <div class="par"><div class="celular"><img src="capturas/recordar.webp" width="540" height="1140" alt="Lista de clientes por avisar, con el botón para enviarles a todos por WhatsApp" decoding="async"></div><div class="celular"><img src="capturas/mensaje.webp" width="540" height="1140" alt="El mensaje de cobro, que se puede cambiar, y cómo le llega al cliente" decoding="async"></div></div>
+    <div class="par"><div class="celular"><img src="capturas/recordar.webp" srcset="capturas/recordar-720.webp 720w, capturas/recordar.webp 1080w" sizes="(max-width: 860px) 45vw, 266px" width="1080" height="2280" alt="Lista de clientes por avisar, con el botón para enviarles a todos por WhatsApp" decoding="sync"></div><div class="celular"><img src="capturas/mensaje.webp" srcset="capturas/mensaje-720.webp 720w, capturas/mensaje.webp 1080w" sizes="(max-width: 860px) 45vw, 266px" width="1080" height="2280" alt="El mensaje de cobro, que se puede cambiar, y cómo le llega al cliente" decoding="sync"></div></div>
   </div>
   <div class="apartado">
     <div class="texto">
@@ -72,7 +76,7 @@
         <li>Si sacas dinero, te recuerda <b>reponerlo</b></li>
       </ul>
     </div>
-    <div class="par"><div class="celular"><img src="capturas/ganancias.webp" width="540" height="1140" alt="Gráfica del interés ganado en cada mes del año" decoding="async"></div><div class="celular"><img src="capturas/capital.webp" width="540" height="1140" alt="Capital prestado, libre y ganancia, con botones para meter y sacar dinero" decoding="async"></div></div>
+    <div class="par"><div class="celular"><img src="capturas/ganancias.webp" srcset="capturas/ganancias-720.webp 720w, capturas/ganancias.webp 1080w" sizes="(max-width: 860px) 45vw, 266px" width="1080" height="2280" alt="Gráfica del interés ganado en cada mes del año" decoding="sync"></div><div class="celular"><img src="capturas/capital.webp" srcset="capturas/capital-720.webp 720w, capturas/capital.webp 1080w" sizes="(max-width: 860px) 45vw, 266px" width="1080" height="2280" alt="Capital prestado, libre y ganancia, con botones para meter y sacar dinero" decoding="sync"></div></div>
   </div>
   <div class="apartado volteado">
     <div class="texto">
@@ -84,7 +88,7 @@
         <li><b>Recordatorios</b> durante el día si te falta cobrar</li>
       </ul>
     </div>
-    <div class="par"><div class="celular"><img src="capturas/clientes.webp" width="540" height="1140" alt="Lista de clientes con préstamo activo y culminados" decoding="async"></div><div class="celular"><img src="capturas/prestamo.webp" width="540" height="1140" alt="Un préstamo con su tabla de capital, interés y total" decoding="async"></div></div>
+    <div class="par"><div class="celular"><img src="capturas/clientes.webp" srcset="capturas/clientes-720.webp 720w, capturas/clientes.webp 1080w" sizes="(max-width: 860px) 45vw, 266px" width="1080" height="2280" alt="Lista de clientes con préstamo activo y culminados" decoding="sync"></div><div class="celular"><img src="capturas/prestamo.webp" srcset="capturas/prestamo-720.webp 720w, capturas/prestamo.webp 1080w" sizes="(max-width: 860px) 45vw, 266px" width="1080" height="2280" alt="Un préstamo con su tabla de capital, interés y total" decoding="sync"></div></div>
   </div>
 </div></section>
 
@@ -115,12 +119,12 @@
     <div class="flechas"><button id="antes" type="button" aria-label="Pantallas anteriores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button id="despues" type="button" aria-label="Más pantallas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
   </div>
   <ul id="tira" class="tira" tabindex="0" aria-label="Capturas de la app">
-    <li><div class="celular"><img src="capturas/nuevo.webp" width="540" height="1140" alt="Nuevo préstamo" decoding="async"></div><h3>Nuevo préstamo</h3><p>Escribes el monto y las cuotas, y ves al momento cuánto te van a pagar.</p></li>
-    <li><div class="celular"><img src="capturas/calendario.webp" width="540" height="1140" alt="Calendario" decoding="async"></div><h3>Calendario</h3><p>Qué días te toca cobrar y cuánto suma cada uno.</p></li>
-    <li><div class="celular"><img src="capturas/historial.webp" width="540" height="1140" alt="Historial" decoding="async"></div><h3>Historial</h3><p>Todo lo que entró y salió, día por día.</p></li>
-    <li><div class="celular"><img src="capturas/familiar.webp" width="540" height="1140" alt="Préstamo sin interés" decoding="async"></div><h3>Préstamo sin interés</h3><p>Para la familia: te pagan lo que puedan, cuando puedan.</p></li>
-    <li><div class="celular"><img src="capturas/prestamo.webp" width="540" height="1140" alt="Detalle del préstamo" decoding="async"></div><h3>Detalle del préstamo</h3><p>Capital, interés y total: lo prestado, lo pagado y lo que falta.</p></li>
-    <li><div class="celular"><img src="capturas/ajustes.webp" width="540" height="1140" alt="Ajustes" decoding="async"></div><h3>Ajustes</h3><p>Tu interés, colores claros u oscuros, recordatorios y copias.</p></li>
+    <li><div class="celular"><img src="capturas/nuevo.webp" srcset="capturas/nuevo-720.webp 720w, capturas/nuevo.webp 1080w" sizes="228px" width="1080" height="2280" alt="Nuevo préstamo" decoding="sync"></div><h3>Nuevo préstamo</h3><p>Escribes el monto y las cuotas, y ves al momento cuánto te van a pagar.</p></li>
+    <li><div class="celular"><img src="capturas/calendario.webp" srcset="capturas/calendario-720.webp 720w, capturas/calendario.webp 1080w" sizes="228px" width="1080" height="2280" alt="Calendario" decoding="sync"></div><h3>Calendario</h3><p>Qué días te toca cobrar y cuánto suma cada uno.</p></li>
+    <li><div class="celular"><img src="capturas/historial.webp" srcset="capturas/historial-720.webp 720w, capturas/historial.webp 1080w" sizes="228px" width="1080" height="2280" alt="Historial" decoding="sync"></div><h3>Historial</h3><p>Todo lo que entró y salió, día por día.</p></li>
+    <li><div class="celular"><img src="capturas/familiar.webp" srcset="capturas/familiar-720.webp 720w, capturas/familiar.webp 1080w" sizes="228px" width="1080" height="2280" alt="Préstamo sin interés" decoding="sync"></div><h3>Préstamo sin interés</h3><p>Para la familia: te pagan lo que puedan, cuando puedan.</p></li>
+    <li><div class="celular"><img src="capturas/prestamo.webp" srcset="capturas/prestamo-720.webp 720w, capturas/prestamo.webp 1080w" sizes="228px" width="1080" height="2280" alt="Detalle del préstamo" decoding="sync"></div><h3>Detalle del préstamo</h3><p>Capital, interés y total: lo prestado, lo pagado y lo que falta.</p></li>
+    <li><div class="celular"><img src="capturas/ajustes.webp" srcset="capturas/ajustes-720.webp 720w, capturas/ajustes.webp 1080w" sizes="228px" width="1080" height="2280" alt="Ajustes" decoding="sync"></div><h3>Ajustes</h3><p>Tu interés, colores claros u oscuros, recordatorios y copias.</p></li>
   </ul>
 </section>
 

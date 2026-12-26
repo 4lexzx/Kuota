@@ -41,19 +41,13 @@ a { color: var(--menta); }
 @keyframes subir { from { opacity: 0; transform: translateY(28px); } }
 /* En la portada nada empieza oculto: en un celular lento se vería vacía. */
 @keyframes entrar { from { transform: translateY(22px); } }
-@keyframes asomar { from { transform: translateY(90px) scale(.96); } }
-@keyframes flotar { from { translate: 0 0; } to { translate: 0 -10px; } }
-@keyframes paralaje { from { translate: 0 60px; } to { translate: 0 -30px; } }
-@keyframes mitad-arriba { from { transform: translate(26px, 45px); } }
-@keyframes mitad-abajo { from { transform: translate(-26px, -45px); } }
+@keyframes asomar { from { transform: translateY(90px); } }
 @media (prefers-reduced-motion: no-preference) {
   .portada h1, .portada .texto > p, .portada .texto .boton, .portada small { animation: entrar .7s cubic-bezier(.2, 0, 0, 1) both; }
   .portada .texto > p { animation-delay: .1s; }
   .portada .texto .boton { animation-delay: .18s; }
   .portada small { animation-delay: .26s; }
-  .portada .celular { animation: asomar .9s cubic-bezier(.2, 0, 0, 1) .12s both, flotar 4s ease-in-out 1.2s infinite alternate; }
-  .marca path { animation: mitad-arriba .7s cubic-bezier(.2, 0, 0, 1) both; }
-  .marca path + path { animation-name: mitad-abajo; }
+  .portada .celular { animation: asomar .9s cubic-bezier(.2, 0, 0, 1) .12s backwards; }
   .boton svg { transition: transform .2s; }
   .boton:hover svg { transform: translateY(3px); }
   #barra { transition: --parte .35s ease-out; }
@@ -66,20 +60,20 @@ a { color: var(--menta); }
     h2, .apartado .texto > p, .apartado li, .ejemplo, .dos > div, .pasos li, .instalar .boton, .lista {
       animation: entrar linear both; animation-timeline: view(); animation-range: entry 0% entry 60%;
     }
-    .par .celular { animation: paralaje linear both; animation-timeline: view(); animation-range: cover 0% cover 55%; }
-    .par .celular:last-child { animation-name: paralaje; animation-range: cover 5% cover 80%; }
+    /* Terminan quietas y sin escala: moverlas medio píxel las ablanda. */
+    .par .celular { animation: asomar linear backwards; animation-timeline: view(); animation-range: entry 0% entry 70%; }
   }
 }
 
 /* Celular */
 .celular { border-radius: 34px; padding: 7px; background: #0b0c0e; box-shadow: 0 0 0 1px #3a4047, 0 28px 60px -20px rgb(0 0 0 / .65); }
-.celular img { border-radius: 27px; }
+.celular img { border-radius: 27px; background: #15171a; }
 
 /* Portada: el mismo bloque verde con el que abre la app */
 .portada { background: linear-gradient(160deg, var(--marca), var(--marca-honda)); border-radius: 0 0 40px 40px; overflow: hidden; }
 .barra { display: flex; align-items: center; justify-content: space-between; padding-block: 18px; }
 .marca { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; text-decoration: none; }
-.marca svg { width: 26px; height: 40px; }
+.marca svg { width: 28px; height: 48px; }
 .barra nav { display: flex; gap: 26px; }
 .barra nav a { color: var(--marca-tenue); text-decoration: none; padding-block: 10px; }
 .barra nav a:hover { color: #fff; }
