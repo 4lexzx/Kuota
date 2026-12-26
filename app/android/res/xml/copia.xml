@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="respaldos/" />
+    <exclude domain="file" path="anterior.db" />
+    <exclude domain="file" path="cuenta.json" />
+    <exclude domain="file" path="nube-bajada.db" />
+    <exclude domain="file" path="nube-subida.db" />
+</full-backup-content>

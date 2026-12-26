@@ -1,0 +1,722 @@
+import { Tema, Iconos, Icono } from "tema.slint";
+
+// Toque con respuesta visual inmediata.
+export component Toque inherits Rectangle {
+    in property <bool> activo: true;
+    in property <color> brillo: Tema.tinta;
+    callback tocado();
+    area := TouchArea {
+        enabled: root.activo;
+        clicked => { root.tocado(); }
+    }
+    Rectangle {
+        border-radius: root.border-radius;
+        background: root.brillo;
+        opacity: area.pressed ? 0.10 : 0;
+        animate opacity { duration: 120ms; }
+    }
+    @children
+}
+
+export component Boton inherits Toque {
+    in property <string> texto;
+    in property <string> icono;
+    // Una › al final: abre otra pantalla.
+    in property <bool> abre;
+    // 0 principal, 1 suave, 2 peligro, 3 blanco sobre verde, 4 suave sobre verde
+    in property <int> clase: 0;
+    property <color> letra: clase == 0 ? Tema.sobre-acento : clase == 2 ? Tema.mal : clase == 3 ? #08543b : clase == 4 ? white : Tema.tinta;
+    height: Tema.toque;
+    min-width: Tema.toque;
+    border-radius: 14px;
+    background: clase == 0 ? Tema.acento : clase == 2 ? Tema.mal-suave : clase == 3 ? white : clase == 4 ? #ffffff26 : Tema.hundido;
+    opacity: root.activo ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: texto;
+    accessible-action-default => { root.tocado(); }
+    HorizontalLayout {
+        alignment: center;
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 8px;
+        if root.icono != "": VerticalLayout {
+            alignment: center;
+            Icono { trazo: root.icono; tono: root.letra; lado: 20px; }
+        }
+        Text {
+            text: root.texto;
+            color: root.letra;
+            font-size: 16px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.abre: VerticalLayout { alignment: center; Icono { trazo: Iconos.adelante; tono: root.letra; lado: 16px; grosor: 2.6px; } }
+    }
+}
+
+// Con la G y los colores que pide Google: fondo blanco en claro y en oscuro.
+export component BotonGoogle inherits Toque {
+    height: 54px;
+    border-radius: 14px;
+    background: #ffffff;
+    border-width: 1px;
+    border-color: Tema.linea;
+    brillo: #000000;
+    opacity: root.activo ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: "Continuar con Google";
+    accessible-action-default => { root.tocado(); }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 22px;
+                height: 22px;
+                for p in [
+                    { color: #4285f4, trazo: "M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" },
+                    { color: #34a853, trazo: "M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" },
+                    { color: #fbbc05, trazo: "M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" },
+                    { color: #ea4335, trazo: "M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" },
+                ]: Path {
+                    width: 100%;
+                    height: 100%;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    fill: p.color;
+                    commands: p.trazo;
+                }
+            }
+        }
+        Text {
+            text: "Continuar con Google";
+            color: #1f1f1f;
+            font-size: 16px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component BotonIcono inherits Toque {
+    in property <string> icono;
+    in property <string> nombre;
+    in property <color> tono: Tema.tinta;
+    width: Tema.toque;
+    height: Tema.toque;
+    border-radius: 24px;
+    accessible-role: button;
+    accessible-label: nombre;
+    accessible-action-default => { root.tocado(); }
+    Icono { trazo: root.icono; tono: root.tono; grosor: root.icono == Iconos.puntos ? 3.8px : 1.9px; }
+}
+
+export component Tarjeta inherits Rectangle {
+    border-radius: Tema.radio;
+    background: Tema.superficie;
+    border-width: 1px;
+    border-color: Tema.linea;
+}
+
+export component Avatar inherits Rectangle {
+    in property <string> iniciales;
+    in property <int> tono;
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: tono == 2 ? Tema.mal-suave : Tema.hundido;
+    Text { text: root.iniciales; color: root.tono == 2 ? Tema.mal : Tema.tinta; font-size: 15px; font-weight: 700; }
+}
+
+// Botón pequeño dentro de una fila.
+export component Pastilla inherits Toque {
+    in property <string> texto;
+    in property <string> nombre: texto;
+    in property <string> icono;
+    in property <bool> fuerte;
+    property <color> letra: fuerte ? Tema.sobre-acento : Tema.acento-letra;
+    height: 40px;
+    horizontal-stretch: 0;
+    border-radius: 13px;
+    background: fuerte ? Tema.acento : Tema.acento-suave;
+    accessible-role: button;
+    accessible-label: nombre;
+    accessible-action-default => { root.tocado(); }
+    HorizontalLayout {
+        alignment: center;
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 5px;
+        if root.icono != "": VerticalLayout { alignment: center; Icono { trazo: root.icono; tono: root.letra; lado: 16px; } }
+        Text { text: root.texto; color: root.letra; font-size: 14px; font-weight: 600; vertical-alignment: center; }
+    }
+}
+
+// Botón que baja una lista: siempre con su ⌄ a la derecha.
+export component Desplegable inherits Toque {
+    in property <string> texto;
+    in property <string> nombre: texto;
+    in property <string> icono;
+    height: 40px;
+    border-radius: 13px;
+    background: Tema.superficie;
+    border-width: 1px;
+    border-color: Tema.borde;
+    horizontal-stretch: 0;
+    accessible-role: button;
+    accessible-label: nombre;
+    accessible-expandable: true;
+    accessible-action-default => { root.tocado(); }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        spacing: 7px;
+        if root.icono != "": VerticalLayout { alignment: center; Icono { trazo: root.icono; tono: Tema.acento; lado: 18px; } }
+        Text { text: root.texto; color: Tema.tinta; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+        VerticalLayout { alignment: center; Icono { trazo: Iconos.abajo; tono: Tema.acento; lado: 16px; grosor: 3px; } }
+    }
+}
+
+// Renglón de una lista de ajustes: icono, qué es y › porque abre algo.
+export component Renglon inherits Toque {
+    in property <string> icono;
+    in property <string> texto;
+    in property <string> detalle;
+    in property <bool> ultimo;
+    height: 64px;
+    accessible-role: button;
+    accessible-label: texto;
+    accessible-action-default => { root.tocado(); }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle { width: 40px; height: 40px; border-radius: 13px; background: Tema.acento-suave; Icono { trazo: root.icono; tono: Tema.acento-letra; lado: 20px; } }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.texto; color: Tema.tinta; font-size: 16px; font-weight: 600; overflow: elide; }
+            if root.detalle != "": Text { text: root.detalle; color: Tema.tenue; font-size: 13px; overflow: elide; }
+        }
+        VerticalLayout { alignment: center; Icono { trazo: Iconos.adelante; tono: Tema.tenue; lado: 18px; } }
+    }
+    if !root.ultimo: Rectangle { x: 68px; y: parent.height - 1px; width: parent.width - 68px; height: 1px; background: Tema.linea; }
+}
+
+export component Interruptor inherits Toque {
+    in property <string> nombre;
+    in property <string> detalle;
+    in-out property <bool> puesto;
+    callback cambiado(bool);
+    border-radius: 14px;
+    accessible-role: switch;
+    accessible-label: nombre;
+    accessible-checked: puesto;
+    accessible-action-default => { root.tocado(); }
+    tocado => { root.puesto = !root.puesto; root.cambiado(root.puesto); }
+    HorizontalLayout {
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text { text: root.nombre; color: Tema.tinta; font-size: 16px; font-weight: 600; wrap: word-wrap; }
+            if root.detalle != "": Text { text: root.detalle; color: Tema.tenue; font-size: 14px; wrap: word-wrap; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 52px;
+                height: 30px;
+                border-radius: 15px;
+                background: root.puesto ? Tema.acento : Tema.borde;
+                Rectangle {
+                    x: root.puesto ? 25px : 3px;
+                    animate x { duration: 150ms; easing: ease-out; }
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 12px;
+                    background: root.puesto ? Tema.sobre-acento : white;
+                }
+            }
+        }
+    }
+}
+
+// Abre y cierra lo que tiene debajo; la flecha gira para decir cómo está.
+export component MasOpciones inherits Toque {
+    in property <string> texto: "Más opciones";
+    in property <string> icono: Iconos.ajustes;
+    in-out property <bool> abierto;
+    height: 52px;
+    border-radius: 16px;
+    background: Tema.superficie;
+    border-width: 1px;
+    border-color: root.abierto ? Tema.acento : Tema.borde;
+    accessible-role: button;
+    accessible-label: texto;
+    accessible-expandable: true;
+    accessible-expanded: abierto;
+    accessible-action-default => { root.tocado(); }
+    tocado => { root.abierto = !root.abierto; }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Icono { trazo: root.icono; tono: Tema.acento; lado: 20px; } }
+        Text { text: root.texto; color: Tema.tinta; font-size: 16px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                border-radius: 15px;
+                background: Tema.acento-suave;
+                Icono { trazo: root.abierto ? Iconos.arriba : Iconos.abajo; tono: Tema.acento-letra; lado: 16px; grosor: 3px; }
+            }
+        }
+    }
+}
+
+export component Titulo inherits Text {
+    color: Tema.tinta;
+    font-size: 18px;
+    font-weight: 700;
+    overflow: elide;
+}
+
+export component Nota inherits Text {
+    color: Tema.tenue;
+    font-size: 14px;
+    wrap: word-wrap;
+}
+
+export component Campo inherits VerticalLayout {
+    in property <string> nombre;
+    in property <string> sugerencia;
+    in property <InputType> tipo: text;
+    in property <string> prefijo;
+    in-out property <string> texto;
+    callback cambiado(string);
+    callback enfocado(length);
+    public function enfocar() { entrada.focus(); }
+    spacing: 6px;
+    if root.nombre != "": Text {
+        text: root.nombre;
+        color: Tema.tenue;
+        font-size: 14px;
+        font-weight: 500;
+    }
+    caja := Rectangle {
+        height: 52px;
+        border-radius: 14px;
+        background: Tema.campo;
+        border-width: entrada.has-focus ? 2px : 1px;
+        border-color: entrada.has-focus ? Tema.acento : Tema.borde;
+        TouchArea { clicked => { entrada.focus(); } }
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 8px;
+            if root.prefijo != "": Text {
+                text: root.prefijo;
+                color: Tema.tenue;
+                font-size: 17px;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                clip: true;
+                horizontal-stretch: 1;
+                if entrada.text == "" && entrada.preedit-text == "": Text {
+                    x: 0;
+                    width: 100%;
+                    height: 100%;
+                    text: root.sugerencia;
+                    color: Tema.tenue;
+                    opacity: 0.75;
+                    font-size: 17px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                entrada := TextInput {
+                    property <length> corrimiento: 0px;
+                    x: min(0px, parent.width - self.width);
+                    width: max(parent.width, self.preferred-width + 4px);
+                    height: 100%;
+                    text <=> root.texto;
+                    input-type: root.tipo;
+                    single-line: true;
+                    color: Tema.tinta;
+                    selection-background-color: Tema.acento;
+                    selection-foreground-color: Tema.sobre-acento;
+                    font-size: 17px;
+                    vertical-alignment: center;
+                    accessible-label: root.nombre != "" ? root.nombre : root.sugerencia;
+                    edited => { root.cambiado(self.text); }
+                    accepted => { self.clear-focus(); }
+                    changed has-focus => {
+                        if (self.has-focus) { root.enfocado(caja.absolute-position.y); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Fecha escrita (dd/mm/aaaa) con botones para moverla un día.
+export component CampoFecha inherits HorizontalLayout {
+    in property <string> nombre;
+    in-out property <string> texto;
+    callback mover(string, int) -> string;
+    callback cambiado(string);
+    callback enfocado(length);
+    spacing: 8px;
+    Campo {
+        horizontal-stretch: 1;
+        nombre: root.nombre;
+        sugerencia: "dd/mm/aaaa";
+        texto <=> root.texto;
+        cambiado(t) => { root.cambiado(t); }
+        enfocado(y) => { root.enfocado(y); }
+    }
+    for paso in [-1, 1]: VerticalLayout {
+        alignment: end;
+        Toque {
+            width: 48px;
+            height: 52px;
+            border-radius: 14px;
+            background: Tema.hundido;
+            accessible-role: button;
+            accessible-label: paso < 0 ? "Un día antes" : "Un día después";
+            accessible-action-default => { self.tocado(); }
+            tocado => {
+                root.texto = root.mover(root.texto, paso);
+                root.cambiado(root.texto);
+            }
+            Icono { trazo: paso < 0 ? Iconos.atras : Iconos.adelante; lado: 20px; }
+        }
+    }
+}
+
+export component Segmentos inherits Rectangle {
+    in property <[string]> opciones;
+    in-out property <int> elegido;
+    callback cambiado(int);
+    height: 44px;
+    border-radius: 14px;
+    background: Tema.hundido;
+    property <length> parte: (self.width - 8px) / max(1, opciones.length);
+    Rectangle {
+        x: 4px + root.parte * root.elegido;
+        y: 4px;
+        width: root.parte;
+        height: parent.height - 8px;
+        border-radius: 11px;
+        background: Tema.acento;
+        animate x { duration: 180ms; easing: ease-out; }
+    }
+    for opcion[i] in root.opciones: TouchArea {
+        x: 4px + root.parte * i;
+        width: root.parte;
+        accessible-role: tab;
+        accessible-label: opcion;
+        accessible-item-selected: i == root.elegido;
+        accessible-action-default => { self.clicked(); }
+        clicked => {
+            root.elegido = i;
+            root.cambiado(i);
+        }
+        Text {
+            width: 100%;
+            height: 100%;
+            text: opcion;
+            font-size: 14px;
+            font-weight: 600;
+            color: i != root.elegido ? Tema.tenue : Tema.sobre-acento;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+export component Etiqueta inherits Rectangle {
+    in property <string> texto;
+    // 0 neutro, 1 bien, 2 mal
+    in property <int> tono;
+    height: 24px;
+    border-radius: 8px;
+    background: tono == 2 ? Tema.mal-suave : tono == 1 ? Tema.bien-suave : Tema.hundido;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        Text {
+            text: root.texto;
+            color: root.tono == 2 ? Tema.mal : root.tono == 1 ? Tema.bien : Tema.tenue;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Barra de dos partes: cuánto es la primera del total.
+export component Barra inherits Rectangle {
+    in property <float> parte;
+    in property <color> lleno: Tema.acento;
+    in property <color> vacio: Tema.hundido;
+    height: 8px;
+    border-radius: 4px;
+    background: vacio;
+    clip: true;
+    Rectangle {
+        x: 0;
+        width: parent.width * clamp(root.parte, 0, 1);
+        background: root.lleno;
+        animate width { duration: 350ms; easing: ease-out; }
+    }
+}
+
+// Tu dinero de un vistazo: el total y en qué está repartido.
+export component TuDinero inherits VerticalLayout {
+    in property <string> total;
+    in property <string> calle;
+    in property <string> libre;
+    in property <string> ganancia;
+    in property <float> p-calle;
+    in property <float> p-libre;
+    in property <float> p-ganancia;
+    in property <bool> abre;
+    property <color> tono-libre: #7fb3a0;
+    HorizontalLayout {
+        Text { text: "Tu dinero"; color: Tema.marca-tenue; font-size: 15px; horizontal-stretch: 1; }
+        if root.abre: VerticalLayout { alignment: center; Icono { trazo: Iconos.adelante; tono: Tema.marca-tenue; lado: 18px; grosor: 2.4px; } }
+    }
+    Text { text: root.total; color: Tema.sobre-marca; font-size: 40px; font-weight: 800; overflow: elide; }
+    Rectangle { height: 12px; }
+    Rectangle {
+        height: 12px;
+        border-radius: 6px;
+        clip: true;
+        background: #ffffff20;
+        Rectangle { x: 0; width: parent.width * root.p-calle; background: white; }
+        Rectangle { x: parent.width * root.p-calle; width: parent.width * root.p-libre; background: root.tono-libre; }
+        Rectangle { x: parent.width * (root.p-calle + root.p-libre); width: parent.width * root.p-ganancia; background: Tema.menta; }
+    }
+    Rectangle { height: 12px; }
+    HorizontalLayout {
+        spacing: 8px;
+        for c in [
+            { n: "Prestado", v: root.calle, t: Colors.white },
+            { n: "Libre", v: root.libre, t: root.tono-libre },
+            { n: "Ganancia", v: root.ganancia, t: Tema.menta },
+        ]: VerticalLayout {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            spacing: 3px;
+            HorizontalLayout {
+                spacing: 6px;
+                VerticalLayout { alignment: center; Rectangle { width: 9px; height: 9px; border-radius: 3px; background: c.t; } }
+                Text { text: c.n; color: Tema.marca-tenue; font-size: 13px; horizontal-stretch: 1; overflow: elide; }
+            }
+            Text { text: c.v; color: Tema.sobre-marca; font-size: 16px; font-weight: 700; overflow: elide; }
+        }
+    }
+}
+
+// alto va de 0 a 1. Sin nombre no se rotula, para que no se amontonen.
+export struct Columna { nombre: string, detalle: string, alto: float, marcada: bool }
+
+// Barras con su escala. Al tocar una dice de qué día es y cuánto.
+export component Grafica inherits Rectangle {
+    in property <[Columna]> datos;
+    in property <string> tope;
+    in property <string> medio;
+    property <int> tocada: -1;
+    property <length> eje: 40px;
+    property <length> alto: self.height - 44px;
+    property <length> paso: (self.width - eje) / max(1, datos.length);
+    changed datos => { tocada = -1; }
+    height: 184px;
+    Text { x: 0; y: 0; width: 100%; height: 18px; text: root.tocada >= 0 && root.tocada < root.datos.length ? root.datos[root.tocada].detalle : ""; color: Tema.tinta; font-size: 13px; font-weight: 600; overflow: elide; }
+    for t[i] in [root.tope, root.medio, "0"]: Rectangle {
+        y: 24px + root.alto * i / 2;
+        height: 1px;
+        Rectangle { x: 0; width: parent.width - root.eje; background: Tema.linea; }
+        Text { x: parent.width - root.eje + 8px; y: -8px; height: 16px; text: t; color: Tema.tenue; font-size: 11px; vertical-alignment: center; }
+    }
+    for c[i] in root.datos: Rectangle {
+        x: root.paso * i;
+        y: 24px;
+        width: root.paso;
+        height: root.alto + 20px;
+        if root.tocada == i: Rectangle { y: 0; height: root.alto; background: Tema.hundido; border-radius: 4px; }
+        if c.alto > 0: Rectangle {
+            width: min(26px, max(3px, parent.width * 0.62));
+            height: max(3px, root.alto * c.alto);
+            y: root.alto - self.height;
+            border-top-left-radius: min(6px, self.width / 3);
+            border-top-right-radius: min(6px, self.width / 3);
+            background: Tema.acento;
+            opacity: root.tocada < 0 || root.tocada == i || root.datos[root.tocada].alto == 0 ? 1 : 0.4;
+            animate opacity { duration: 120ms; }
+        }
+        if c.nombre != "": Text {
+            x: (parent.width - self.width) / 2;
+            y: root.alto + 5px;
+            width: 40px;
+            text: c.nombre;
+            color: c.marcada ? Tema.tinta : Tema.tenue;
+            font-size: 11px;
+            font-weight: c.marcada ? 700 : 400;
+            horizontal-alignment: center;
+        }
+    }
+    zona := TouchArea {
+        width: parent.width - root.eje;
+        accessible-role: image;
+        accessible-label: "Gráfica de interés ganado";
+        clicked => {
+            root.tocada = root.tocada == floor(self.mouse-x / root.paso) ? -1 : floor(self.mouse-x / root.paso);
+        }
+    }
+}
+
+// Capital + interés = total, siempre en el mismo orden.
+export component Desglose inherits VerticalLayout {
+    in property <string> nombre;
+    in property <string> capital;
+    in property <string> interes;
+    in property <string> total;
+    in property <bool> fuerte;
+    height: 34px;
+    HorizontalLayout {
+        spacing: 6px;
+        Text { width: 64px; text: root.nombre; color: root.fuerte ? Tema.tinta : Tema.tenue; font-size: 14px; font-weight: root.fuerte ? 700 : 400; vertical-alignment: center; }
+        for v[i] in [root.capital, root.interes, root.total]: Text {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            text: v;
+            color: root.nombre == "" ? Tema.tenue : i == 1 ? Tema.acento-letra : Tema.tinta;
+            font-size: root.nombre == "" ? 13px : 14px;
+            font-weight: root.nombre == "" ? 400 : root.fuerte ? 700 : 500;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+export component Dato inherits HorizontalLayout {
+    in property <string> nombre;
+    in property <string> valor;
+    in property <bool> fuerte;
+    spacing: 12px;
+    min-height: 30px;
+    Text {
+        text: root.nombre;
+        color: Tema.tenue;
+        font-size: 15px;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        overflow: elide;
+    }
+    Text {
+        text: root.valor;
+        color: Tema.tinta;
+        font-size: root.fuerte ? 18px : 15px;
+        font-weight: root.fuerte ? 700 : 600;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+    }
+}
+
+export component Leyenda inherits HorizontalLayout {
+    in property <color> tono;
+    in property <string> nombre;
+    in property <string> valor;
+    spacing: 10px;
+    VerticalLayout { alignment: center; Rectangle { width: 12px; height: 12px; border-radius: 4px; background: root.tono; } }
+    Dato { horizontal-stretch: 1; nombre: root.nombre; valor: root.valor; }
+}
+
+export component Vacio inherits VerticalLayout {
+    in property <string> titulo;
+    in property <string> texto;
+    padding: 32px;
+    spacing: 8px;
+    alignment: center;
+    Titulo { text: root.titulo; horizontal-alignment: center; wrap: word-wrap; }
+    Nota { text: root.texto; horizontal-alignment: center; font-size: 15px; }
+}
+
+// Pantalla que entra desde la derecha por encima de la anterior.
+export component Pagina inherits Rectangle {
+    in property <bool> abierta;
+    in property <string> titulo;
+    in property <length> margen-arriba;
+    in property <length> margen-abajo;
+    in property <bool> con-menu;
+    callback cerrar();
+    callback menu();
+    public function enfocar-en(y: length) {
+        // Deja el campo que se está escribiendo por encima del teclado.
+        if (y > self.height * 0.35) {
+            deslizable.content-y = max(min(0px, deslizable.height - deslizable.content-height), deslizable.content-y - (y - self.height * 0.25));
+        }
+    }
+    public function subir() { deslizable.content-y = 0px; }
+    x: abierta ? 0px : self.width;
+    animate x { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+    visible: self.x < self.width;
+    background: Tema.fondo;
+    TouchArea { }
+    VerticalLayout {
+        padding-top: root.margen-arriba;
+        padding-bottom: root.margen-abajo;
+        HorizontalLayout {
+            height: 56px;
+            padding-left: 6px;
+            padding-right: Tema.margen;
+            spacing: 4px;
+            VerticalLayout {
+                alignment: center;
+                BotonIcono { icono: Iconos.atras; nombre: "Volver"; tocado => { root.cerrar(); } }
+            }
+            Text {
+                text: root.titulo;
+                color: Tema.tinta;
+                font-size: 21px;
+                font-weight: 700;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            if root.con-menu: VerticalLayout {
+                alignment: center;
+                Desplegable { texto: "Más"; nombre: "Más opciones"; tocado => { root.menu(); } }
+            }
+        }
+        deslizable := Flickable {
+            vertical-stretch: 1;
+            content-width: self.width;
+            content-height: max(self.height, contenido.preferred-height);
+            contenido := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                padding: Tema.margen;
+                padding-top: 8px;
+                spacing: 16px;
+                @children
+            }
+        }
+    }
+}

@@ -1,0 +1,30 @@
+[package]
+name = "prestamos"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "prestamos"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "prestamos-escritorio"
+path = "src/main.rs"
+
+[dependencies]
+nucleo = { path = "../nucleo" }
+serde_json = "1"
+base64 = "0.22"
+flate2 = "1"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "software-renderer-systemfonts", "software-renderer-path"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-android-activity-06"] }
+jni = "0.21"
+ndk-context = "0.1"
+
+[build-dependencies]
+slint-build = "1.19"

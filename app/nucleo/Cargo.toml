@@ -1,0 +1,15 @@
+[package]
+name = "nucleo"
+version = "2.0.0"
+edition = "2021"
+
+[features]
+default = ["base"]
+# Sin ella quedan solo los cálculos, que es lo que comprueba rust-anything.
+base = ["dep:rusqlite", "dep:serde_json", "dep:base64", "chrono/clock"]
+
+[dependencies]
+rusqlite = { version = "0.44", features = ["bundled", "backup"], optional = true }
+serde_json = { version = "1", optional = true }
+base64 = { version = "0.22", optional = true }
+chrono = { version = "0.4", default-features = false }

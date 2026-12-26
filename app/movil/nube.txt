@@ -1,0 +1,6 @@
+# Proyecto de Firebase. La clave web no es secreta: lo que protege los datos
+# son la contraseña y las reglas de Firestore (firestore.rules).
+proyecto=prestamos-su
+clave=AIzaSyAesjOaytdiKlGm1Bsa7b3YG1W7u-DIeg4
+# Cliente web de OAuth del mismo proyecto, para "Continuar con Google" (también público).
+google=416168421504-sck8u9so8sh0ikb4i4opufp9fvv5bd7i.apps.googleusercontent.com

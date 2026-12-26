@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = ["nucleo", "movil"]
+
+[workspace.package]
+version = "2.5.0"
+edition = "2021"
+
+# El APK busca ocupar poco: optimizar por tamaño donde no se nota
+# y por velocidad en lo que dibuja la pantalla.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.release.package.i-slint-core]
+opt-level = 3
+[profile.release.package.i-slint-renderer-skia]
+opt-level = 3
+
+[profile.dev]
+debug = 1
+
+# Compilación rápida para probar en el emulador (no es la que se entrega).
+[profile.rapido]
+inherits = "release"
+opt-level = 1
+lto = "off"
+codegen-units = 16
+incremental = true
+strip = "debuginfo"

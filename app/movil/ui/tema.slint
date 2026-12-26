@@ -1,0 +1,114 @@
+// Colores, tamaños e iconos. Grises oscuros y verde; el coral solo significa atraso.
+import { Palette } from "std-widgets.slint";
+
+export global Tema {
+    // 0 oscuro (de fábrica), 1 claro, 2 como el teléfono
+    in-out property <int> modo;
+    out property <bool> oscuro: modo == 0 || (modo == 2 && Palette.color-scheme == ColorScheme.dark);
+    out property <color> fondo: oscuro ? #15171a : #f3f4f5;
+    out property <color> superficie: oscuro ? #202327 : #ffffff;
+    out property <color> hundido: oscuro ? #2f343a : #e6e9eb;
+    out property <color> linea: oscuro ? #2b2f34 : #dfe3e6;
+    out property <color> tinta: oscuro ? #f2f4f5 : #1a1d20;
+    out property <color> tenue: oscuro ? #a7aeb5 : #5a636b;
+    // Cabecera y tarjetas del dinero: verde profundo, con letra blanca encima.
+    out property <color> marca: oscuro ? #0c4e3a : #0b6b4b;
+    out property <brush> marca-fondo: oscuro ? @linear-gradient(160deg, #0c4e3a, #0a3a2c) : @linear-gradient(160deg, #0b6b4b, #08543b);
+    out property <color> sobre-marca: #ffffff;
+    out property <color> marca-tenue: #bfe0d3;
+    out property <color> menta: #6ff0b8;
+    // El verde es para tocar y para lo que ganas.
+    out property <color> acento: oscuro ? #34d399 : #0a7f55;
+    out property <color> sobre-acento: oscuro ? #03241a : #ffffff;
+    out property <color> acento-suave: oscuro ? #17382e : #d8f1e6;
+    out property <color> acento-letra: oscuro ? #5fe3b0 : #086444;
+    out property <color> campo: oscuro ? #292d32 : #ffffff;
+    out property <color> borde: oscuro ? #434951 : #c6ccd1;
+    out property <color> mal: oscuro ? #ff8f88 : #c02f36;
+    out property <color> mal-suave: oscuro ? #40272a : #fbe5e3;
+    out property <color> bien: oscuro ? #4fd1ae : #0c7a63;
+    out property <color> bien-suave: oscuro ? #1d3b35 : #d9f0e9;
+
+    out property <color> capital: oscuro ? #8b96a1 : #7b8791;
+
+    out property <length> margen: 16px;
+    out property <length> radio: 20px;
+    out property <length> toque: 48px;
+}
+
+export global Iconos {
+    out property <string> inicio: "M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z";
+    out property <string> cobros: "M5 6 H19 V20 H5 Z M5 10.5 H19 M9 3.5 V7 M15 3.5 V7 M9 15.5 L11 17.5 L15 13.5";
+    out property <string> prestamos: "M3 7 H21 V17 H3 Z M12 9.5 A2.5 2.5 0 1 1 11.99 9.5 M6.5 12 H6.51 M17.5 12 H17.51";
+    out property <string> clientes: "M9 4.5 A3.5 3.5 0 1 1 8.99 4.5 M2.5 20 C2.5 12.5 15.5 12.5 15.5 20 M15.5 5 A3.5 3.5 0 0 1 15.5 11.2 M18 14.6 C20.2 15.4 21.5 17.2 21.5 20";
+    out property <string> capital: "M4 20 V13 M10 20 V8 M16 20 V11 M22 20 H2 M20 4 V20";
+    out property <string> ajustes: "M4 7 H11 M17 7 H20 M14 4.5 A2.5 2.5 0 1 1 13.99 4.5 M4 17 H7 M13 17 H20 M10 14.5 A2.5 2.5 0 1 1 9.99 14.5";
+    out property <string> mas: "M12 5 V19 M5 12 H19";
+    out property <string> menos: "M5 12 H19";
+    out property <string> atras: "M15 5 L8 12 L15 19";
+    out property <string> adelante: "M9 5 L16 12 L9 19";
+    out property <string> cerrar: "M6 6 L18 18 M18 6 L6 18";
+    out property <string> buscar: "M10.5 4 A6.5 6.5 0 1 1 10.49 4 M15.5 15.5 L20.5 20.5";
+    out property <string> mensaje: "M4 20 L5.3 15.8 A8.2 8.2 0 1 1 8.4 18.8 Z M9 10.5 H15 M9 13.5 H13";
+    out property <string> listo: "M5 12.5 L10 17.5 L19 7.5";
+    out property <string> editar: "M4 20 L5 15.5 L16 4.5 L19.5 8 L8.5 19 Z M13.5 7 L17 10.5";
+    out property <string> sube: "M12 20 V4.5 M5.5 11 L12 4.5 L18.5 11";
+    out property <string> baja: "M12 4 V19.5 M5.5 13 L12 19.5 L18.5 13";
+    out property <string> persona: "M10 4 A3.8 3.8 0 1 1 9.99 4 M3 20.5 C3 12.5 17 12.5 17 20.5 M19 6 V12 M16 9 H22";
+    out property <string> puntos: "M5 12 H5.01 M12 12 H12.01 M19 12 H19.01";
+    out property <string> filtro: "M4 6.5 H20 M7 12 H17 M10 17.5 H14";
+    out property <string> abajo: "M5 9 L12 16 L19 9";
+    out property <string> arriba: "M5 15 L12 8 L19 15";
+    out property <string> dato: "M12 3.5 A8.5 8.5 0 1 1 11.99 3.5 M12 11 V16 M12 7.8 H12.01";
+    out property <string> borrar: "M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7";
+    out property <string> reloj: "M12 3.5 A8.5 8.5 0 1 1 11.99 3.5 M12 7.5 V12 L15.2 14";
+    out property <string> alerta: "M12 4 L21 19.5 H3 Z M12 10 V14 M12 16.8 H12.01";
+    out property <string> crece: "M3.5 17 L9.5 11 L13 14.5 L20.5 7 M15 7 H20.5 V12.5";
+    out property <string> tabla: "M4 5 H20 V19 H4 Z M4 10 H20 M4 14.5 H20 M10 5 V19";
+    out property <string> salir: "M14 4 H5 V20 H14 M10 12 H20.5 M16.5 8 L20.5 12 L16.5 16";
+    out property <string> descargar: "M12 4 V14.5 M7 10 L12 14.5 L17 10 M4.5 16 V20 H19.5 V16";
+    out property <string> cargar: "M12 14.5 V4 M7 8.5 L12 4 L17 8.5 M4.5 16 V20 H19.5 V16";
+    out property <string> lista: "M8.5 6 H20 M8.5 12 H20 M8.5 18 H20 M4 6 H4.01 M4 12 H4.01 M4 18 H4.01";
+    out property <string> renovar: "M19 9 A7.5 7.5 0 0 0 5.5 8 M5 4 V8.5 H9.5 M5 15 A7.5 7.5 0 0 0 18.5 16 M19 20 V15.5 H14.5";
+}
+
+export component Icono inherits Rectangle {
+    in property <string> trazo;
+    in property <color> tono: Tema.tinta;
+    in property <length> lado: 24px;
+    in property <length> grosor: 1.9px;
+    width: lado;
+    height: lado;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.trazo;
+        stroke: root.tono;
+        stroke-width: root.grosor;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+}
+
+// La moneda partida por la barra de "S/": dos mitades que forman una S.
+export component Logo inherits Rectangle {
+    in property <length> lado: 32px;
+    in property <color> arriba: Tema.acento;
+    in property <color> abajo: #ffffff;
+    width: lado;
+    height: lado;
+    Path {
+        width: 100%; height: 100%;
+        viewbox-width: 48; viewbox-height: 48;
+        commands: "M36.10 3.04 A17 17 0 0 0 19.10 32.49 Z";
+        fill: root.arriba;
+    }
+    Path {
+        width: 100%; height: 100%;
+        viewbox-width: 48; viewbox-height: 48;
+        commands: "M28.90 15.51 A17 17 0 0 1 11.90 44.96 Z";
+        fill: root.abajo;
+    }
+}

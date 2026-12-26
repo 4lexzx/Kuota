@@ -1,0 +1,1660 @@
+import { ListView } from "std-widgets.slint";
+import { Tema, Iconos, Icono, Logo } from "tema.slint";
+import { Toque, Boton, BotonGoogle, BotonIcono, Titulo, Nota, Campo, CampoFecha, Segmentos, Etiqueta, Barra, Columna, Grafica, Desglose, Dato, Vacio, Pagina, Tarjeta, Avatar, Pastilla, Interruptor, Leyenda, MasOpciones, Desplegable, Renglon, TuDinero } from "piezas.slint";
+
+export { Tema }
+
+// tipo: 0 título de grupo, 1 cuota, 2 hueco final
+export struct FilaCobro { tipo: int, prestamo: int, numero: int, cliente: string, iniciales: string, detalle: string, monto: string, interes: string, tono: int }
+export struct FilaPrestamo { id: int, cliente: string, detalle: string, monto: string, de-total: string, etiqueta: string, tono: int, avance: float, hecho: bool }
+export struct FilaCliente { id: int, nombre: string, iniciales: string, detalle: string, monto: string, tono: int }
+// estado: 0 pendiente, 1 pagada, 2 atrasada
+export struct FilaCuota { numero: int, fecha: string, detalle: string, monto: string, estado: int }
+export struct FilaMov { id: int, titulo: string, detalle: string, monto: string, tono: int }
+// tipo: 0 día, 1 cobro, 2 préstamo, 3 capital, 4 hueco final
+export struct FilaHistorial { tipo: int, prestamo: int, titulo: string, detalle: string, monto: string, entra: bool }
+export struct Ganado { titulo: string, interes: string, cobrado: string, capital: string, antes: string, tope: string, medio: string, sigue: bool }
+export struct Dia { numero: int, monto: string, hoy: bool }
+
+export struct Inicio {
+    negocio: string, fecha: string, activos: string, interes: string, interes-nota: string, por-ganar: string,
+    atrasadas: string, atrasadas-monto: string, reponer: string, reponer-monto: string, reponer-tarde: bool, vacio: bool,
+}
+export struct Dinero {
+    total: string, disponible: string, calle: string, ganancia: string,
+    p-calle: float, p-libre: float, p-ganancia: float, hay-ganancia: bool, vacio: bool, nota: string,
+}
+export struct VerPrestamo {
+    id: int, cliente: string, falta: string, avance: float, avance-texto: string, etiqueta: string, tono: int,
+    pagado: string, pagado-capital: string, pagado-interes: string, falta-total: string, falta-capital: string, falta-interes: string,
+    prestado: string, total: string, interes: string, tasa: string, cuota: string, plazo: string, notas: string, abierto: bool, sin-cobros: bool, siguiente: int, libre: bool, pagadas: int,
+}
+export struct VerCliente { id: int, nombre: string, telefono: string, dni: string, ubicacion: string, notas: string, debe: string, puntualidad: string, tono: int, sin-prestamos: bool, prestado: string, ganado: string }
+export struct VistaPrevia { ok: bool, mensaje: string, cuota: string, plan: string, capital: string, total: string, interes: string, fechas: string, tasa: string, avisos: string }
+
+export global Datos {
+    // Lista abierta al pie: 0 ninguna, 2 préstamo, 3 cliente, 4 dinero, 5 filtro de préstamos, 6 del historial, 7 periodo
+    in-out property <int> menu;
+    in property <Inicio> inicio;
+    in property <[FilaCobro]> hoy;
+    in property <[FilaCobro]> cobros;
+    in property <string> mes;
+    in property <string> mes-total;
+    in property <int> mes-hueco;
+    in property <[Dia]> dias;
+    in-out property <int> dia-elegido;
+    in property <string> dia-titulo;
+    in property <[FilaCobro]> del-dia;
+    in property <[FilaPrestamo]> prestamos;
+    in property <[FilaCliente]> clientes;
+    in property <Dinero> dinero;
+    in property <[FilaMov]> por-reponer;
+    in property <[FilaCobro]> cobros-cliente;
+    // Ganancias e historial del periodo: 0 semana, 1 mes, 2 año, 3 días elegidos
+    in-out property <int> periodo: 1;
+    in property <Ganado> ganado;
+    in property <[Columna]> barras;
+    in property <[FilaHistorial]> historial;
+    in property <[FilaMov]> movimientos;
+    in property <VerPrestamo> prestamo;
+    in property <[FilaCuota]> cuotas;
+    in property <[FilaMov]> abonos;
+    in property <VerCliente> cliente;
+    in property <[FilaPrestamo]> del-cliente;
+    in property <[FilaPrestamo]> culminados;
+    in property <[FilaCliente]> sugeridos;
+    in property <VistaPrevia> vista;
+    in property <[string]> respaldos;
+    in property <string> version;
+    // Cuenta en la nube
+    in property <bool> nube;
+    in property <string> cuenta;
+    in property <string> cuenta-estado;
+    in property <bool> cuenta-mal;
+}
+
+export global Acciones {
+    callback cobrar(int, int);
+    callback recordar(int, int);
+    callback deshacer();
+    callback abrir-prestamo(int);
+    callback abrir-cliente(int);
+    callback filtrar-prestamos(string, int);
+    callback filtrar-clientes(string);
+    callback mover-mes(int);
+    callback elegir-periodo(int);
+    callback mover-periodo(int);
+    callback filtrar-historial(int);
+    callback elegir-dia(int);
+    callback tocar-cuota(int);
+    callback nuevo-prestamo(int);
+    callback editar-prestamo();
+    callback refinanciar();
+    callback abonar();
+    callback borrar-prestamo();
+    callback borrar-abono(int);
+    callback estado-de-cuenta();
+    callback nuevo-cliente();
+    callback editar-cliente();
+    callback borrar-cliente();
+    callback escribir-cliente();
+    callback guardar-cliente();
+    callback buscar-cliente(string);
+    callback simular();
+    callback guardar-prestamo();
+    callback meter-capital();
+    callback sacar-capital();
+    callback reponer(int);
+    callback ganancia-a-capital();
+    callback sacar-ganancia();
+    callback calcular-hoja();
+    callback desde-hoy(int) -> string;
+    callback borrar-movimiento(int);
+    callback aceptar-hoja();
+    callback mover-fecha(string, int) -> string;
+    callback guardar-ajustes();
+    callback cambiar-tema(int);
+    callback cambiar-aviso(bool);
+    callback cambiar-sonido(bool);
+    callback exportar();
+    callback exportar-excel();
+    callback importar();
+    callback restaurar(int);
+    callback entrar();
+    callback entrar-google();
+    callback olvide();
+    callback salir();
+    callback sincronizar();
+}
+
+component VerMas inherits Toque {
+    in property <string> texto;
+    height: 24px;
+    horizontal-stretch: 0;
+    border-radius: 8px;
+    accessible-role: button;
+    accessible-label: texto;
+    accessible-action-default => { root.tocado(); }
+    HorizontalLayout {
+        spacing: 3px;
+        Text { text: root.texto; color: Tema.acento-letra; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+        VerticalLayout { alignment: center; Icono { trazo: Iconos.adelante; tono: Tema.acento-letra; lado: 16px; grosor: 2.6px; } }
+    }
+}
+
+component FilaDeCobro inherits Rectangle {
+    in property <FilaCobro> fila;
+    in property <length> lados: Tema.margen;
+    in property <bool> con-todos;
+    callback todos();
+    // tipo: 0 título, 1 cobro, 2 hueco, 3 nota de que no hay nada
+    height: fila.tipo == 0 ? 48px : fila.tipo == 1 ? 94px : fila.tipo == 3 ? 64px : 24px;
+    if root.fila.tipo == 0: HorizontalLayout {
+        padding-left: root.lados + 4px;
+        padding-right: root.lados + 4px;
+        padding-bottom: 8px;
+        spacing: 6px;
+        if root.fila.tono == 2: VerticalLayout { alignment: end; Icono { trazo: Iconos.alerta; tono: Tema.mal; lado: 20px; } }
+        Text { text: root.fila.cliente; color: root.fila.tono == 2 ? Tema.mal : Tema.tinta; font-size: 17px; font-weight: 700; vertical-alignment: bottom; horizontal-stretch: 1; }
+        if root.fila.monto != "": Text { text: root.fila.monto; color: root.fila.tono == 2 ? Tema.mal : Tema.tenue; font-size: 15px; font-weight: 600; vertical-alignment: bottom; }
+        if root.con-todos && root.fila.monto == "": VerticalLayout { alignment: end; VerMas { texto: "Ver todos"; tocado => { root.todos(); } } }
+    }
+    if root.fila.tipo == 3: Rectangle {
+        x: root.lados;
+        y: 0;
+        width: root.width - 2 * root.lados;
+        height: 56px;
+        border-radius: Tema.radio;
+        background: Tema.superficie;
+        border-width: 1px;
+        border-color: Tema.linea;
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            spacing: 12px;
+            VerticalLayout { alignment: center; Icono { trazo: Iconos.listo; tono: Tema.acento; lado: 20px; } }
+            Text { text: root.fila.cliente; color: Tema.tenue; font-size: 15px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        }
+    }
+    // Toda la fila abre el cobro: ahí se elige todo, una parte o aplazar.
+    if root.fila.tipo == 1: Toque {
+        x: root.lados;
+        y: 0;
+        width: root.width - 2 * root.lados;
+        height: 86px;
+        border-radius: Tema.radio;
+        background: Tema.superficie;
+        border-width: 1px;
+        border-color: Tema.linea;
+        accessible-role: button;
+        accessible-label: "Cobrar " + root.fila.monto + " a " + root.fila.cliente + ", " + root.fila.detalle;
+        accessible-action-default => { self.tocado(); }
+        tocado => { Acciones.cobrar(root.fila.prestamo, root.fila.numero); }
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 12px;
+            VerticalLayout { alignment: center; Avatar { iniciales: root.fila.iniciales; tono: root.fila.tono; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 4px;
+                Text { text: root.fila.cliente; color: Tema.tinta; font-size: 16px; font-weight: 600; overflow: elide; }
+                HorizontalLayout {
+                    spacing: 5px;
+                    VerticalLayout { alignment: center; Icono { trazo: root.fila.tono == 2 ? Iconos.alerta : Iconos.reloj; tono: root.fila.tono == 2 ? Tema.mal : Tema.tenue; lado: 14px; grosor: 1.4px; } }
+                    Text { text: root.fila.detalle; color: root.fila.tono == 2 ? Tema.mal : Tema.tenue; font-size: 13px; overflow: elide; horizontal-stretch: 1; }
+                }
+                if root.fila.interes != "": Text { text: root.fila.interes; color: Tema.acento-letra; font-size: 12px; overflow: elide; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 6px;
+                Text { text: root.fila.monto; color: Tema.tinta; font-size: 16px; font-weight: 700; horizontal-alignment: right; }
+                HorizontalLayout {
+                    alignment: end;
+                    Rectangle {
+                        height: 30px;
+                        border-radius: 10px;
+                        background: Tema.acento-suave;
+                        HorizontalLayout {
+                            padding-left: 11px;
+                            padding-right: 7px;
+                            spacing: 3px;
+                            Text { text: "Cobrar"; color: Tema.acento-letra; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+                            VerticalLayout { alignment: center; Icono { trazo: Iconos.adelante; tono: Tema.acento-letra; lado: 14px; grosor: 3px; } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component FilaDePrestamo inherits Rectangle {
+    in property <FilaPrestamo> fila;
+    in property <length> lados: Tema.margen;
+    height: fila.id == 0 ? 24px : 104px;
+    if root.fila.id != 0: Toque {
+        x: root.lados;
+        y: 0;
+        width: root.width - 2 * root.lados;
+        height: 96px;
+        border-radius: Tema.radio;
+        background: Tema.superficie;
+        border-width: 1px;
+        border-color: Tema.linea;
+        accessible-role: button;
+        accessible-label: "Préstamo de " + root.fila.cliente + ", " + root.fila.monto + ", " + root.fila.etiqueta;
+        accessible-action-default => { self.tocado(); }
+        tocado => { Acciones.abrir-prestamo(root.fila.id); }
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 12px;
+            spacing: 12px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 12px;
+                Text { text: root.fila.cliente; color: Tema.tinta; font-size: 16px; font-weight: 600; overflow: elide; horizontal-stretch: 1; }
+                if root.fila.tono == 2 || root.fila.hecho: Etiqueta { texto: root.fila.etiqueta; tono: root.fila.tono; }
+                Text { text: root.fila.monto; color: Tema.tinta; font-size: 16px; font-weight: 700; }
+            }
+            Barra { height: 6px; border-radius: 3px; parte: root.fila.avance; lleno: Tema.bien; }
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: root.fila.detalle; color: Tema.tenue; font-size: 13px; overflow: elide; horizontal-stretch: 1; }
+                Text { text: root.fila.de-total; color: Tema.tenue; font-size: 13px; }
+            }
+        }
+        VerticalLayout { alignment: center; Icono { trazo: Iconos.adelante; tono: Tema.tenue; lado: 18px; } }
+        }
+    }
+}
+
+component FilaDeCliente inherits Rectangle {
+    in property <FilaCliente> fila;
+    in property <length> lados: Tema.margen;
+    in property <bool> con-prestar;
+    callback tocado();
+    height: fila.id != 0 ? 80px : fila.nombre != "" ? 44px : 24px;
+    if root.fila.id == 0 && root.fila.nombre != "": HorizontalLayout {
+        padding-left: root.lados + 4px;
+        padding-right: root.lados + 4px;
+        padding-bottom: 8px;
+        Text { text: root.fila.nombre; color: Tema.tinta; font-size: 17px; font-weight: 700; vertical-alignment: bottom; horizontal-stretch: 1; }
+        Text { text: root.fila.monto; color: Tema.tenue; font-size: 15px; font-weight: 600; vertical-alignment: bottom; }
+    }
+    if root.fila.id != 0: Toque {
+        x: root.lados;
+        y: 0;
+        width: root.width - 2 * root.lados;
+        height: 72px;
+        border-radius: Tema.radio;
+        background: Tema.superficie;
+        border-width: 1px;
+        border-color: Tema.linea;
+        accessible-role: button;
+        accessible-label: root.fila.nombre + ", " + root.fila.detalle;
+        accessible-action-default => { self.tocado(); }
+        tocado => { root.tocado(); }
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 12px;
+            VerticalLayout { alignment: center; Avatar { iniciales: root.fila.iniciales; tono: root.fila.tono; } }
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                horizontal-stretch: 1;
+                Text { text: root.fila.nombre; color: Tema.tinta; font-size: 16px; font-weight: 600; overflow: elide; }
+                Text { text: root.fila.detalle; color: root.fila.tono == 2 ? Tema.mal : Tema.tenue; font-size: 13px; overflow: elide; }
+            }
+            if root.con-prestar: VerticalLayout {
+                alignment: center;
+                Pastilla { icono: Iconos.mas; texto: "Prestar"; nombre: "Prestar a " + root.fila.nombre; tocado => { Acciones.nuevo-prestamo(root.fila.id); } }
+            }
+            if root.con-prestar: VerticalLayout { alignment: center; Icono { trazo: Iconos.adelante; tono: Tema.tenue; lado: 18px; } }
+        }
+    }
+}
+
+component Alerta inherits Toque {
+    in property <string> icono: urgente ? Iconos.alerta : Iconos.reloj;
+    in property <string> texto;
+    in property <string> monto;
+    in property <bool> urgente: true;
+    property <color> letra: urgente ? Tema.mal : Tema.tinta;
+    height: 56px;
+    border-radius: Tema.radio;
+    background: urgente ? Tema.mal-suave : Tema.superficie;
+    accessible-role: button;
+    accessible-label: texto + " " + monto;
+    accessible-action-default => { root.tocado(); }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 14px;
+        spacing: 8px;
+        VerticalLayout { alignment: center; Icono { trazo: root.icono; tono: root.urgente ? Tema.mal : Tema.acento; lado: 20px; } }
+        Text { text: root.texto; color: root.letra; font-size: 15px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        Text { text: root.monto; color: root.letra; font-size: 16px; font-weight: 700; vertical-alignment: center; }
+        VerticalLayout { alignment: center; Icono { trazo: Iconos.adelante; tono: root.letra; lado: 18px; } }
+    }
+}
+
+// Qué se está viendo (lista para elegirlo) y flechas para ir al de antes o al siguiente.
+component Periodos inherits HorizontalLayout {
+    height: 48px;
+    VerticalLayout { alignment: center; Desplegable { texto: ["Semana", "Mes", "Año", "Días"][Datos.periodo]; nombre: "Elegir periodo"; tocado => { Datos.menu = 7; } } }
+    if Datos.periodo == 3: Rectangle { width: 12px; }
+    if Datos.periodo != 3: VerticalLayout { alignment: center; BotonIcono { width: 40px; icono: Iconos.atras; nombre: "Periodo anterior"; tocado => { Acciones.mover-periodo(-1); } } }
+    Text { text: Datos.ganado.titulo; color: Tema.tinta; font-size: 15px; font-weight: 700; horizontal-alignment: Datos.periodo == 3 ? left : center; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+    if Datos.periodo != 3: VerticalLayout { alignment: center; BotonIcono { width: 40px; icono: Iconos.adelante; nombre: "Periodo siguiente"; activo: Datos.ganado.sigue; opacity: self.activo ? 1 : 0.3; tocado => { Acciones.mover-periodo(1); } } }
+    if Datos.periodo == 3: BotonIcono { icono: Iconos.editar; nombre: "Cambiar días"; tono: Tema.acento; tocado => { Acciones.elegir-periodo(3); } }
+}
+
+component TarjetaGanado inherits Tarjeta {
+    in property <bool> completa;
+    callback todo();
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        if !root.completa: HorizontalLayout {
+            Titulo { text: "Interés ganado"; horizontal-stretch: 1; }
+            VerMas { texto: "Ver más"; tocado => { root.todo(); } }
+        }
+        Periodos { }
+        VerticalLayout {
+            if root.completa: Text { text: "Interés ganado"; color: Tema.tenue; font-size: 14px; }
+            Text { text: Datos.ganado.interes; color: Tema.acento-letra; font-size: 34px; font-weight: 800; overflow: elide; }
+            if Datos.ganado.antes != "": Text { text: Datos.ganado.antes; color: Tema.tenue; font-size: 13px; overflow: elide; }
+        }
+        Grafica { datos: Datos.barras; tope: Datos.ganado.tope; medio: Datos.ganado.medio; }
+        if root.completa: Rectangle { height: 1px; background: Tema.linea; }
+        if root.completa: VerticalLayout {
+            Dato { nombre: "Cobraste en total"; valor: Datos.ganado.cobrado; fuerte: true; }
+            Leyenda { tono: Tema.capital; nombre: "Capital que volvió"; valor: Datos.ganado.capital; }
+            Leyenda { tono: Tema.acento; nombre: "Interés"; valor: Datos.ganado.interes; }
+        }
+    }
+}
+
+component FilaDeHistorial inherits Rectangle {
+    in property <FilaHistorial> fila;
+    height: fila.tipo == 0 ? 44px : fila.tipo == 4 ? 24px : 64px;
+    if root.fila.tipo == 0: HorizontalLayout {
+        padding-left: Tema.margen + 4px;
+        padding-right: Tema.margen + 4px;
+        padding-bottom: 6px;
+        Text { text: root.fila.titulo; color: Tema.tenue; font-size: 14px; font-weight: 700; vertical-alignment: bottom; horizontal-stretch: 1; }
+        Text { text: root.fila.monto; color: Tema.tenue; font-size: 13px; vertical-alignment: bottom; }
+    }
+    if root.fila.tipo > 0 && root.fila.tipo < 4: Toque {
+        activo: root.fila.prestamo != 0;
+        accessible-role: button;
+        accessible-label: root.fila.titulo + ", " + root.fila.monto + ", " + root.fila.detalle;
+        accessible-action-default => { self.tocado(); }
+        tocado => { Acciones.abrir-prestamo(root.fila.prestamo); }
+        HorizontalLayout {
+            padding-left: Tema.margen;
+            padding-right: Tema.margen;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 38px;
+                    height: 38px;
+                    border-radius: 13px;
+                    background: root.fila.entra ? Tema.bien-suave : Tema.hundido;
+                    Icono { trazo: root.fila.entra ? Iconos.baja : Iconos.sube; tono: root.fila.entra ? Tema.bien : Tema.tenue; lado: 18px; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                horizontal-stretch: 1;
+                Text { text: root.fila.titulo; color: Tema.tinta; font-size: 15px; font-weight: 600; overflow: elide; }
+                Text { text: root.fila.detalle; color: Tema.tenue; font-size: 13px; overflow: elide; }
+            }
+            Text { text: root.fila.monto; color: root.fila.entra ? Tema.bien : Tema.tinta; font-size: 15px; font-weight: 700; vertical-alignment: center; }
+        }
+        Rectangle { x: Tema.margen + 50px; y: parent.height - 1px; width: parent.width - 2 * Tema.margen - 50px; height: 1px; background: Tema.linea; }
+    }
+}
+
+component FilaDeMov inherits Rectangle {
+    in property <FilaMov> fila;
+    in property <bool> borrable: true;
+    callback borrar();
+    height: 60px;
+    HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.fila.titulo; color: Tema.tinta; font-size: 15px; font-weight: 600; overflow: elide; }
+            Text { text: root.fila.detalle; color: Tema.tenue; font-size: 13px; overflow: elide; }
+        }
+        Text { text: root.fila.monto; color: root.fila.tono == 2 ? Tema.mal : Tema.tinta; font-size: 16px; font-weight: 700; vertical-alignment: center; }
+        if root.borrable: VerticalLayout {
+            alignment: center;
+            BotonIcono { icono: Iconos.borrar; nombre: "Borrar " + root.fila.titulo; tono: Tema.tenue; tocado => { root.borrar(); } }
+        }
+    }
+    Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linea; }
+}
+
+// Va en la cabecera y no flotando: encima de una lista taparía los botones
+// de cobrar, y un toque equivocado ahí mueve dinero.
+component BotonNuevo inherits Toque {
+    in property <string> nombre;
+    width: 48px;
+    height: 44px;
+    border-radius: 14px;
+    background: Tema.acento;
+    accessible-role: button;
+    accessible-label: nombre;
+    accessible-action-default => { self.tocado(); }
+    Icono { trazo: Iconos.mas; tono: Tema.sobre-acento; grosor: 2.4px; }
+}
+
+component Encabezado inherits HorizontalLayout {
+    in property <string> texto;
+    in property <bool> con-volver;
+    callback volver();
+    height: 60px;
+    padding-left: Tema.margen;
+    padding-right: Tema.margen;
+    spacing: 2px;
+    if root.con-volver: VerticalLayout { alignment: center; BotonIcono { width: 40px; icono: Iconos.atras; nombre: "Volver"; tocado => { root.volver(); } } }
+    Text { text: root.texto; color: Tema.tinta; font-size: 26px; font-weight: 800; vertical-alignment: center; horizontal-stretch: 1; }
+    @children
+}
+
+component Atajo inherits Toque {
+    in property <string> icono;
+    in property <string> texto;
+    in property <bool> fuerte;
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    height: 84px;
+    border-radius: 18px;
+    brillo: white;
+    accessible-role: button;
+    accessible-label: texto;
+    accessible-action-default => { root.tocado(); }
+    VerticalLayout {
+        alignment: center;
+        spacing: 7px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 52px;
+                height: 52px;
+                border-radius: 18px;
+                background: root.fuerte ? white : #ffffff24;
+                Icono { trazo: root.icono; tono: root.fuerte ? #08543b : white; grosor: 2.2px; }
+            }
+        }
+        Text { text: root.texto; color: white; font-size: 13px; font-weight: 600; horizontal-alignment: center; }
+    }
+}
+
+component VistaInicio inherits Flickable {
+    in property <length> arriba;
+    callback ir(int);
+    // 0 ganancias, 1 capital, 2 historial
+    callback dinero(int);
+    callback cuenta();
+    content-width: self.width;
+    content-height: max(self.height, todo.preferred-height);
+    todo := VerticalLayout {
+        width: root.width;
+        alignment: start;
+        Rectangle {
+            background: Tema.marca-fondo;
+            border-bottom-left-radius: 28px;
+            border-bottom-right-radius: 28px;
+            // Al estirar hacia abajo no se ve un corte de color.
+            Rectangle { y: -600px; height: 601px; background: Tema.marca; }
+            VerticalLayout {
+                padding: Tema.margen;
+                padding-top: root.arriba + 8px;
+                padding-bottom: 14px;
+                HorizontalLayout {
+                    height: 52px;
+                    spacing: 12px;
+                    VerticalLayout { alignment: center; Logo { lado: 34px; arriba: Tema.menta; } }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Text { text: Datos.inicio.negocio; color: Tema.sobre-marca; font-size: 17px; font-weight: 700; overflow: elide; }
+                        Text { text: Datos.inicio.fecha; color: Tema.marca-tenue; font-size: 13px; }
+                    }
+                }
+                Rectangle { height: 12px; }
+                Toque {
+                    border-radius: 14px;
+                    brillo: white;
+                    accessible-role: button;
+                    accessible-label: "Tu dinero " + Datos.dinero.total;
+                    accessible-action-default => { self.tocado(); }
+                    tocado => { root.dinero(1); }
+                    TuDinero {
+                        abre: true;
+                        total: Datos.dinero.total;
+                        calle: Datos.dinero.calle;
+                        libre: Datos.dinero.disponible;
+                        ganancia: Datos.dinero.ganancia;
+                        p-calle: Datos.dinero.p-calle;
+                        p-libre: Datos.dinero.p-libre;
+                        p-ganancia: Datos.dinero.p-ganancia;
+                    }
+                }
+                Rectangle { height: 16px; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Atajo { icono: Iconos.mas; texto: "Prestar"; fuerte: true; tocado => { Acciones.nuevo-prestamo(0); } }
+                    Atajo { icono: Iconos.baja; texto: "Meter"; tocado => { Acciones.meter-capital(); } }
+                    Atajo { icono: Iconos.sube; texto: "Sacar"; activo: !Datos.dinero.vacio; opacity: self.activo ? 1 : 0.45; tocado => { Acciones.sacar-capital(); } }
+                    Atajo { icono: Iconos.reloj; texto: "Historial"; tocado => { root.dinero(2); } }
+                }
+            }
+        }
+        if Datos.inicio.vacio: VerticalLayout {
+            padding: Tema.margen;
+            padding-top: 24px;
+            spacing: 14px;
+            Titulo { text: "Empieza aquí"; font-size: 20px; }
+            Tarjeta { VerticalLayout {
+                if Datos.nube && Datos.cuenta == "": Renglon { icono: Iconos.persona; texto: "Entrar a mi cuenta"; detalle: "Si ya usabas la app en otro celular"; tocado => { root.cuenta(); } }
+                Renglon { icono: Iconos.cargar; texto: "Traer mis datos"; detalle: "De la app anterior o de una copia"; ultimo: true; tocado => { Acciones.importar(); } }
+            } }
+            if Datos.cuenta != "" && Datos.cuenta-estado != "": Nota { text: Datos.cuenta-estado; }
+        }
+        if !Datos.inicio.vacio: VerticalLayout {
+            padding-top: 16px;
+            padding-bottom: 28px;
+            VerticalLayout {
+                padding-left: Tema.margen;
+                padding-right: Tema.margen;
+                spacing: 10px;
+                if Datos.inicio.atrasadas != "": Alerta { texto: Datos.inicio.atrasadas; monto: Datos.inicio.atrasadas-monto; tocado => { root.ir(1); } }
+                if Datos.inicio.reponer != "": Alerta { urgente: Datos.inicio.reponer-tarde; texto: Datos.inicio.reponer; monto: Datos.inicio.reponer-monto; tocado => { root.dinero(1); } }
+                Alerta { urgente: false; icono: Iconos.crece; texto: "Interés por ganar"; monto: Datos.inicio.por-ganar; tocado => { root.ir(2); } }
+            }
+            for f in Datos.hoy: FilaDeCobro { fila: f; con-todos: true; todos => { root.ir(1); } }
+            HorizontalLayout {
+                padding: Tema.margen;
+                padding-bottom: 0px;
+                TarjetaGanado { todo => { root.dinero(0); } }
+            }
+        }
+    }
+}
+
+component VistaCobros inherits VerticalLayout {
+    in-out property <int> modo;
+    spacing: 8px;
+    Encabezado {
+        texto: "Cobros";
+    }
+    HorizontalLayout { padding-left: Tema.margen; padding-right: Tema.margen; Segmentos { opciones: ["Lista", "Calendario"]; elegido <=> root.modo; } }
+    if root.modo == 0 && Datos.cobros.length == 0: Vacio { vertical-stretch: 1; titulo: "Nada por cobrar"; texto: "Nadie te debe pagar esta semana."; }
+    if root.modo == 0 && Datos.cobros.length > 0: ListView {
+        vertical-stretch: 1;
+        for f in Datos.cobros: FilaDeCobro { fila: f; }
+    }
+    if root.modo == 1: calendario := Flickable {
+        vertical-stretch: 1;
+        content-width: self.width;
+        content-height: mes.preferred-height;
+        mes := VerticalLayout {
+            width: calendario.width;
+            HorizontalLayout {
+                height: 52px;
+                padding-left: 8px;
+                padding-right: 8px;
+                BotonIcono { icono: Iconos.atras; nombre: "Mes anterior"; tocado => { Acciones.mover-mes(-1); } }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Text { text: Datos.mes; color: Tema.tinta; font-size: 17px; font-weight: 700; horizontal-alignment: center; }
+                    Text { text: Datos.mes-total; color: Tema.tenue; font-size: 13px; horizontal-alignment: center; }
+                }
+                BotonIcono { icono: Iconos.adelante; nombre: "Mes siguiente"; tocado => { Acciones.mover-mes(1); } }
+            }
+            rejilla := Rectangle {
+                property <length> celda: (self.width - 24px) / 7;
+                height: 26px + 52px * ceil((Datos.mes-hueco + Datos.dias.length) / 7);
+                for d[i] in ["L", "M", "M", "J", "V", "S", "D"]: Text {
+                    x: 12px + rejilla.celda * i;
+                    y: 0;
+                    width: rejilla.celda;
+                    text: d;
+                    color: Tema.tenue;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                }
+                for d[i] in Datos.dias: Toque {
+                    property <int> lugar: i + Datos.mes-hueco;
+                    property <bool> elegido: d.numero == Datos.dia-elegido;
+                    x: 12px + rejilla.celda * mod(lugar, 7) + 2px;
+                    y: 26px + 52px * floor(lugar / 7) + 2px;
+                    width: rejilla.celda - 4px;
+                    height: 48px;
+                    border-radius: 12px;
+                    background: elegido ? Tema.acento : d.monto != "" ? Tema.superficie : transparent;
+                    border-width: d.hoy ? 2px : 0px;
+                    border-color: Tema.acento;
+                    accessible-role: button;
+                    accessible-label: d.numero + " " + d.monto;
+                    accessible-action-default => { self.tocado(); }
+                    tocado => { Acciones.elegir-dia(d.numero); }
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: d.numero; color: elegido ? Tema.sobre-acento : Tema.tinta; font-size: 15px; font-weight: d.monto != "" ? 700 : 400; horizontal-alignment: center; }
+                        if d.monto != "": Text { text: d.monto; color: elegido ? Tema.sobre-acento : Tema.tenue; font-size: 11px; horizontal-alignment: center; }
+                    }
+                }
+            }
+            HorizontalLayout {
+                padding: Tema.margen;
+                padding-bottom: 10px;
+                Titulo { text: Datos.dia-titulo; }
+            }
+            for f in Datos.del-dia: FilaDeCobro { fila: f; }
+            Rectangle { height: 24px; }
+        }
+    }
+}
+
+// Dos formas de ver lo mismo: por persona o por préstamo.
+component Cartera inherits HorizontalLayout {
+    in-out property <int> elegido;
+    callback cambiado(int);
+    padding-left: Tema.margen;
+    padding-right: Tema.margen;
+    Segmentos { opciones: ["Clientes", "Préstamos"]; elegido <=> root.elegido; cambiado(i) => { root.cambiado(i); } }
+}
+
+component VistaPrestamos inherits VerticalLayout {
+    in-out property <int> cartera;
+    callback ir(int);
+    in-out property <string> busca;
+    in-out property <int> filtro;
+    in-out property <bool> buscando;
+    callback filtrar();
+    spacing: 10px;
+    Encabezado {
+        texto: "Préstamos";
+        VerticalLayout { alignment: center; BotonIcono { icono: root.buscando ? Iconos.cerrar : Iconos.buscar; nombre: root.buscando ? "Cerrar búsqueda" : "Buscar"; tocado => { root.buscando = !root.buscando; if (!root.buscando) { root.busca = ""; Acciones.filtrar-prestamos("", root.filtro); } } } }
+        VerticalLayout { alignment: center; BotonNuevo { nombre: "Nuevo préstamo"; tocado => { Acciones.nuevo-prestamo(0); } } }
+    }
+    Cartera { elegido <=> root.cartera; cambiado(i) => { root.ir(i == 0 ? 3 : 2); } }
+    if root.buscando: HorizontalLayout {
+        padding-left: Tema.margen;
+        padding-right: Tema.margen;
+        Campo { init => { self.enfocar(); } sugerencia: "Nombre"; texto <=> root.busca; cambiado(t) => { Acciones.filtrar-prestamos(t, root.filtro); } }
+    }
+    HorizontalLayout {
+        padding-left: Tema.margen;
+        padding-right: Tema.margen;
+        spacing: 10px;
+        Text { text: "Mostrar"; color: Tema.tenue; font-size: 15px; vertical-alignment: center; }
+        Desplegable { texto: ["Activos", "Atrasados", "Pagados", "Todos"][root.filtro]; nombre: "Mostrar: " + self.texto; tocado => { root.filtrar(); } }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    if Datos.prestamos.length == 0: Vacio { vertical-stretch: 1; titulo: "Nada por aquí"; texto: "Toca + para prestar."; }
+    if Datos.prestamos.length > 0: ListView {
+        vertical-stretch: 1;
+        for f in Datos.prestamos: FilaDePrestamo { fila: f; }
+    }
+}
+
+component VistaClientes inherits VerticalLayout {
+    in-out property <int> cartera;
+    callback ir(int);
+    in-out property <string> busca;
+    in-out property <bool> buscando;
+    spacing: 10px;
+    Encabezado {
+        texto: "Clientes";
+        VerticalLayout { alignment: center; BotonIcono { icono: root.buscando ? Iconos.cerrar : Iconos.buscar; nombre: root.buscando ? "Cerrar búsqueda" : "Buscar"; tocado => { root.buscando = !root.buscando; if (!root.buscando) { root.busca = ""; Acciones.filtrar-clientes(""); } } } }
+        VerticalLayout { alignment: center; BotonNuevo { nombre: "Nuevo cliente"; tocado => { Acciones.nuevo-cliente(); } } }
+    }
+    Cartera { elegido <=> root.cartera; cambiado(i) => { root.ir(i == 0 ? 3 : 2); } }
+    if root.buscando: HorizontalLayout {
+        padding-left: Tema.margen;
+        padding-right: Tema.margen;
+        Campo { init => { self.enfocar(); } sugerencia: "Nombre, teléfono o DNI"; texto <=> root.busca; cambiado(t) => { Acciones.filtrar-clientes(t); } }
+    }
+    if Datos.clientes.length == 0: Vacio { vertical-stretch: 1; titulo: "Nadie por aquí"; texto: "Toca + para agregar un cliente."; }
+    if Datos.clientes.length > 0: ListView {
+        vertical-stretch: 1;
+        for f in Datos.clientes: FilaDeCliente { fila: f; con-prestar: true; tocado => { Acciones.abrir-cliente(f.id); } }
+    }
+}
+
+component Opcion inherits Toque {
+    in property <string> icono;
+    in property <string> texto;
+    in property <bool> peligro;
+    // Para listas donde se elige una: marca con ✓ la que está puesta.
+    in property <bool> elegida;
+    background: elegida ? Tema.acento-suave : transparent;
+    property <color> letra: elegida ? Tema.acento-letra : peligro ? Tema.mal : Tema.tinta;
+    height: 56px;
+    border-radius: 16px;
+    opacity: root.activo ? 1 : 0.4;
+    accessible-role: button;
+    accessible-label: texto;
+    accessible-action-default => { root.tocado(); }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 16px;
+        VerticalLayout { alignment: center; Icono { trazo: root.icono; tono: root.peligro ? Tema.mal : Tema.acento; } }
+        Text { text: root.texto; color: root.letra; font-size: 17px; font-weight: root.elegida ? 700 : 500; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        if root.elegida: VerticalLayout { alignment: center; Icono { trazo: Iconos.listo; tono: Tema.acento-letra; lado: 22px; grosor: 2.6px; } }
+    }
+}
+
+component VistaDinero inherits VerticalLayout {
+    in-out property <bool> ver-movs;
+    in-out property <int> parte;
+    in-out property <int> filtro;
+    callback menu(int);
+    callback volver();
+    Encabezado {
+        texto: "Dinero";
+        con-volver: true;
+        volver => { root.volver(); }
+        if root.parte == 1: VerticalLayout { alignment: center; Desplegable { texto: "Más"; nombre: "Más opciones"; tocado => { root.menu(4); } } }
+        if root.parte == 2: VerticalLayout { alignment: center; Desplegable { texto: ["Todo", "Cobros", "Préstamos", "Capital"][root.filtro]; nombre: "Mostrar: " + self.texto; tocado => { root.menu(6); } } }
+    }
+    HorizontalLayout {
+        padding-left: Tema.margen;
+        padding-right: Tema.margen;
+        padding-bottom: 12px;
+        Segmentos { opciones: ["Ganancias", "Capital", "Historial"]; elegido <=> root.parte; }
+    }
+    if root.parte == 0: ganancias := Flickable {
+        vertical-stretch: 1;
+        content-width: self.width;
+        content-height: max(self.height, tarjeta.preferred-height);
+        tarjeta := VerticalLayout {
+            width: ganancias.width;
+            alignment: start;
+            padding: Tema.margen;
+            padding-top: 0px;
+            padding-bottom: 32px;
+            TarjetaGanado { completa: true; }
+        }
+    }
+    if root.parte == 2: VerticalLayout {
+        padding-left: Tema.margen;
+        padding-right: Tema.margen;
+        Periodos { }
+    }
+    if root.parte == 2 && Datos.historial.length == 0: Vacio { vertical-stretch: 1; titulo: "Sin movimientos"; texto: "Prueba con otra fecha."; }
+    if root.parte == 2 && Datos.historial.length > 0: ListView {
+        vertical-stretch: 1;
+        for f in Datos.historial: FilaDeHistorial { fila: f; }
+    }
+    if root.parte == 1: desliza := Flickable {
+        vertical-stretch: 1;
+        content-width: self.width;
+        content-height: max(self.height, dentro.preferred-height);
+        dentro := VerticalLayout {
+            width: desliza.width;
+            alignment: start;
+            padding: Tema.margen;
+            padding-top: 4px;
+            padding-bottom: 32px;
+            spacing: 12px;
+            Rectangle {
+                border-radius: Tema.radio;
+                background: Tema.marca-fondo;
+                VerticalLayout {
+                    padding: 18px;
+                    TuDinero {
+                        total: Datos.dinero.total;
+                        calle: Datos.dinero.calle;
+                        libre: Datos.dinero.disponible;
+                        ganancia: Datos.dinero.ganancia;
+                        p-calle: Datos.dinero.p-calle;
+                        p-libre: Datos.dinero.p-libre;
+                        p-ganancia: Datos.dinero.p-ganancia;
+                    }
+                    Rectangle { height: 18px; }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Boton { horizontal-stretch: 1; texto: "Meter"; icono: Iconos.baja; clase: 3; tocado => { Acciones.meter-capital(); } }
+                        Boton { horizontal-stretch: 1; texto: "Sacar"; icono: Iconos.sube; clase: 4; brillo: white; activo: !Datos.dinero.vacio; tocado => { Acciones.sacar-capital(); } }
+                    }
+                }
+            }
+            if Datos.dinero.nota != "": Nota { text: Datos.dinero.nota; }
+            if Datos.por-reponer.length > 0: Tarjeta {
+                VerticalLayout {
+                    padding: 18px;
+                    padding-bottom: 10px;
+                    Titulo { text: "Te falta reponer"; }
+                    for m in Datos.por-reponer: HorizontalLayout {
+                        height: 64px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            horizontal-stretch: 1;
+                            Text { text: m.monto; color: Tema.tinta; font-size: 16px; font-weight: 700; }
+                            Text { text: m.detalle; color: m.tono == 2 ? Tema.mal : Tema.tenue; font-size: 13px; overflow: elide; }
+                        }
+                        VerticalLayout { alignment: center; Pastilla { texto: "Reponer"; icono: Iconos.renovar; fuerte: true; tocado => { Acciones.reponer(m.id); } } }
+                    }
+                }
+            }
+            MasOpciones { texto: "Movimientos"; icono: Iconos.lista; abierto <=> root.ver-movs; }
+            if root.ver-movs: Tarjeta {
+                VerticalLayout {
+                    padding: 18px;
+                    padding-right: 8px;
+                    padding-bottom: 8px;
+                    spacing: 4px;
+                    if Datos.movimientos.length == 0: Nota { text: "Todavía no hay."; }
+                    for m in Datos.movimientos: FilaDeMov { fila: m; borrar => { Acciones.borrar-movimiento(m.id); } }
+                }
+            }
+        }
+    }
+}
+
+export component App inherits Window {
+    title: "Préstamos S/U";
+    preferred-width: 400px;
+    preferred-height: 860px;
+    default-font-size: 16px;
+    background: pestana == 0 && !abierto-prestamo && !abierto-cliente && !abierto-ajustes && !form-prestamo && !form-cliente ? Tema.marca : Tema.fondo;
+
+    // 0 inicio, 1 cobros, 2 préstamos, 3 clientes, 4 dinero. En la barra, préstamos
+    // va dentro de Clientes y dinero dentro de Inicio; Ajustes se abre encima.
+    in-out property <int> pestana;
+    property <int> seccion: abierto-ajustes ? 5 : pestana == 2 ? 3 : pestana == 4 ? 0 : pestana;
+    property <int> cartera;
+    changed pestana => { if (pestana == 2) { cartera = 1; } if (pestana == 3) { cartera = 0; } }
+    function ir-a(i: int) {
+        menu = 0;
+        abierto-ajustes = i == 5;
+        if (i != 5) {
+            abierto-prestamo = false;
+            abierto-cliente = false;
+            pestana = i;
+        }
+    }
+    in-out property <bool> abierto-prestamo;
+    in-out property <bool> abierto-cliente;
+    in-out property <bool> abierto-ajustes;
+    in-out property <bool> form-prestamo;
+    in-out property <bool> form-cliente;
+    in-out property <bool> hoja;
+    in-out property <bool> abierto-cuenta;
+
+    // Entrar o crear cuenta. n-modo: 0 entrar, 1 crear
+    in-out property <int> n-modo;
+    in-out property <string> n-correo;
+    in-out property <string> n-clave;
+    in-out property <bool> n-otro;
+    in-out property <bool> n-ver;
+    in-out property <string> n-aviso;
+    in-out property <bool> n-bien;
+    in-out property <bool> n-ocupado;
+    public function abrir-cuenta() { n-clave = ""; n-aviso = ""; n-ver = false; n-otro = false; n-ocupado = false; abierto-cuenta = true; }
+
+    // Formulario de préstamo. modo: 0 nuevo, 1 editar, 2 refinanciar
+    in-out property <int> f-modo;
+    in-out property <int> f-cliente;
+    in-out property <string> f-nombre;
+    in-out property <string> f-telefono;
+    in-out property <string> f-monto;
+    in-out property <string> f-cuotas;
+    in-out property <int> f-frecuencia;
+    in-out property <string> f-inicio;
+    in-out property <int> f-libre;
+    in-out property <bool> f-limite;
+    in-out property <bool> f-interes;
+    in-out property <bool> f-mas;
+    in-out property <int> f-tasa-modo;
+    in-out property <string> f-tasa;
+    in-out property <string> f-notas;
+
+    // Formulario de cliente
+    in-out property <int> c-id;
+    in-out property <string> c-nombre;
+    in-out property <string> c-telefono;
+    in-out property <string> c-dni;
+    in-out property <string> c-ubicacion;
+    in-out property <string> c-notas;
+
+    // Hoja inferior
+    in-out property <string> h-titulo;
+    in-out property <string> h-texto;
+    in-out property <string> h-boton;
+    in-out property <bool> h-peligro;
+    // Un nombre vacío esconde ese campo.
+    in-out property <[string]> h-formas;
+    in-out property <int> h-forma;
+    in-out property <string> h-pide-monto;
+    in-out property <string> h-pide-fecha;
+    in-out property <string> h-pide-fecha2;
+    in-out property <string> h-pide-recargo;
+    in-out property <string> h-pide-nota;
+    in-out property <string> h-opcion;
+    in-out property <string> h-opcion-detalle;
+    in-out property <bool> h-opcion-puesta;
+    in-out property <bool> h-enlaces;
+    in-out property <string> h-resumen;
+    in-out property <bool> h-mas;
+    in-out property <bool> h-hay-mas;
+    in-out property <string> h-monto;
+    in-out property <string> h-fecha;
+    in-out property <string> h-fecha2;
+    in-out property <string> h-recargo;
+    in-out property <string> h-nota;
+    in-out property <string> h-error;
+    callback h-ver();
+    callback h-recordar();
+
+    // Ajustes
+    in-out property <string> a-negocio;
+    in-out property <string> a-tasa;
+    in-out property <int> a-tema <=> Tema.modo;
+    in-out property <bool> a-aviso;
+    in-out property <bool> a-sonido;
+
+    in-out property <string> buscar-prestamo <=> v-prestamos.busca;
+    in-out property <int> filtro-prestamo <=> v-prestamos.filtro;
+    in-out property <string> buscar-cliente <=> v-clientes.busca;
+    in-out property <int> modo-cobros <=> v-cobros.modo;
+    in-out property <int> parte-dinero <=> v-dinero.parte;
+    in-out property <int> filtro-historial <=> v-dinero.filtro;
+
+    in-out property <int> menu <=> Datos.menu;
+    property <int> menu-visto;
+    changed menu => { if (menu != 0) { menu-visto = menu; aviso-visible = false; } }
+    in-out property <bool> ver-pagadas;
+    in-out property <bool> ver-detalles;
+    in-out property <bool> ver-copias;
+
+    property <length> arriba: root.safe-area-insets.top;
+    property <length> teclado: root.virtual-keyboard-size.height;
+    property <length> abajo: max(root.safe-area-insets.bottom, root.teclado);
+
+    // Aviso breve al pie, con "Deshacer" si se puede.
+    property <string> aviso-texto;
+    property <bool> aviso-visible;
+    property <bool> aviso-deshacer;
+    public function avisar(texto: string, deshacer: bool) {
+        aviso-texto = texto;
+        aviso-deshacer = deshacer;
+        aviso-visible = true;
+        reloj.running = false;
+        reloj.running = true;
+    }
+    reloj := Timer {
+        interval: root.aviso-deshacer ? 3s : 1200ms + 30ms * root.aviso-texto.character-count;
+        running: false;
+        triggered => { root.aviso-visible = false; self.running = false; }
+    }
+    changed hoja => { if (hoja) { aviso-visible = false; h-desliza.content-y = 0px; } }
+    public function callar() { aviso-visible = false; }
+    public function preparar-formulario() { p-form.subir(); }
+
+    // Devuelve si había algo que cerrar; si no, el sistema cierra la app.
+    public function volver() -> bool {
+        if (menu != 0) { menu = 0; return true; }
+        if (hoja) { hoja = false; foco.focus(); return true; }
+        if (form-cliente) { form-cliente = false; foco.focus(); return true; }
+        if (form-prestamo) { form-prestamo = false; foco.focus(); return true; }
+        if (abierto-cuenta) { abierto-cuenta = false; n-clave = ""; foco.focus(); return true; }
+        if (abierto-ajustes) { abierto-ajustes = false; foco.focus(); return true; }
+        if (abierto-prestamo) { abierto-prestamo = false; foco.focus(); return true; }
+        if (abierto-cliente) { abierto-cliente = false; foco.focus(); return true; }
+        if (pestana != 0) { pestana = 0; return true; }
+        return false;
+    }
+
+    forward-focus: foco;
+    foco := FocusScope {
+        width: 100%;
+        height: 100%;
+        capture-key-pressed(e) => {
+            if (e.text == Key.Back || e.text == Key.Escape) {
+                return root.volver() ? accept : reject;
+            }
+            return reject;
+        }
+
+        Rectangle {
+            background: Tema.fondo;
+            v-inicio := VistaInicio {
+                visible: root.pestana == 0;
+                arriba: root.arriba;
+                height: parent.height - barra.height;
+                y: 0;
+                ir(i) => { root.modo-cobros = 0; root.pestana = i; }
+                dinero(i) => { root.parte-dinero = i; root.pestana = 4; }
+                cuenta => { root.abrir-cuenta(); }
+            }
+            // Al bajar, la hora y la batería no se mezclan con la lista.
+            Rectangle {
+                visible: root.pestana == 0;
+                y: 0;
+                height: root.arriba;
+                background: v-inicio.content-y < -300px ? Tema.fondo : v-inicio.content-y < 0px ? Tema.marca : transparent;
+                animate background { duration: 150ms; }
+            }
+            Rectangle {
+                y: root.arriba;
+                height: parent.height - root.arriba - barra.height;
+                v-cobros := VistaCobros { visible: root.pestana == 1; }
+                v-prestamos := VistaPrestamos { visible: root.pestana == 2; cartera <=> root.cartera; ir(i) => { root.pestana = i; } filtrar => { root.menu = 5; } }
+                v-clientes := VistaClientes { visible: root.pestana == 3; cartera <=> root.cartera; ir(i) => { root.pestana = i; } }
+                v-dinero := VistaDinero { visible: root.pestana == 4; volver => { root.pestana = 0; } menu(i) => { root.menu = i; } }
+            }
+        }
+
+        // ------------------------------------------------ cliente
+        Pagina {
+            abierta: root.abierto-cliente;
+            titulo: Datos.cliente.nombre;
+            con-menu: true;
+            menu => { root.menu = 3; }
+            margen-arriba: root.arriba;
+            margen-abajo: max(0px, root.teclado - barra.height);
+            width: 100%;
+            y: 0;
+            height: parent.height - barra.height;
+            cerrar => { root.volver(); }
+            VerticalLayout {
+                spacing: 4px;
+                Text { text: "Te debe"; color: Tema.tenue; font-size: 15px; }
+                Text { text: Datos.cliente.debe; color: Tema.tinta; font-size: 38px; font-weight: 800; }
+                HorizontalLayout { alignment: start; Etiqueta { texto: Datos.cliente.puntualidad; tono: Datos.cliente.tono; } }
+            }
+            Boton { height: 52px; texto: "Prestar"; icono: Iconos.mas; tocado => { Acciones.nuevo-prestamo(Datos.cliente.id); } }
+            if Datos.cobros-cliente.length > 0: VerticalLayout {
+                spacing: 10px;
+                Titulo { text: "Le toca pagar"; }
+                VerticalLayout { for f in Datos.cobros-cliente: FilaDeCobro { fila: f; lados: 0px; } }
+            }
+            if Datos.del-cliente.length > 0: VerticalLayout {
+                spacing: 10px;
+                HorizontalLayout { Titulo { text: "Préstamos activos"; horizontal-stretch: 1; } Nota { text: Datos.del-cliente.length; font-size: 15px; wrap: no-wrap; } }
+                VerticalLayout { for f in Datos.del-cliente: FilaDePrestamo { fila: f; lados: 0px; } }
+            }
+            if Datos.culminados.length > 0: VerticalLayout {
+                spacing: 10px;
+                HorizontalLayout { Titulo { text: "Culminados"; horizontal-stretch: 1; } Nota { text: Datos.culminados.length; font-size: 15px; wrap: no-wrap; } }
+                VerticalLayout { for f in Datos.culminados: FilaDePrestamo { fila: f; lados: 0px; } }
+            }
+            if !Datos.cliente.sin-prestamos: Tarjeta { VerticalLayout {
+                padding: 16px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                Dato { nombre: "Le has prestado en total"; valor: Datos.cliente.prestado; }
+                Dato { nombre: "Interés que te ha dejado"; valor: Datos.cliente.ganado; }
+            } }
+        }
+
+        // ------------------------------------------------ préstamo
+        Pagina {
+            abierta: root.abierto-prestamo;
+            titulo: Datos.prestamo.cliente;
+            con-menu: true;
+            menu => { root.menu = 2; }
+            margen-arriba: root.arriba;
+            margen-abajo: max(0px, root.teclado - barra.height);
+            width: 100%;
+            y: 0;
+            height: parent.height - barra.height;
+            cerrar => { root.volver(); }
+            VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    Text { text: "Falta pagar"; color: Tema.tenue; font-size: 15px; vertical-alignment: center; horizontal-stretch: 1; }
+                    Etiqueta { texto: Datos.prestamo.etiqueta; tono: Datos.prestamo.tono; }
+                }
+                Text { text: Datos.prestamo.falta; color: Tema.tinta; font-size: 38px; font-weight: 800; }
+                Barra { parte: Datos.prestamo.avance; lleno: Tema.bien; }
+                Text { text: Datos.prestamo.avance-texto; color: Tema.tenue; font-size: 14px; }
+            }
+            Tarjeta { VerticalLayout {
+                padding: 16px;
+                padding-top: 8px;
+                padding-bottom: 8px;
+                Desglose { capital: "Capital"; interes: "Interés"; total: "Total"; }
+                Desglose { nombre: "Préstamo"; capital: Datos.prestamo.prestado; interes: Datos.prestamo.interes; total: Datos.prestamo.total; }
+                Desglose { nombre: "Pagó"; capital: Datos.prestamo.pagado-capital; interes: Datos.prestamo.pagado-interes; total: Datos.prestamo.pagado; }
+                Rectangle { height: 1px; background: Tema.linea; }
+                Desglose { fuerte: true; nombre: "Falta"; capital: Datos.prestamo.falta-capital; interes: Datos.prestamo.falta-interes; total: Datos.prestamo.falta-total; }
+            } }
+            if Datos.prestamo.siguiente != 0: Boton { height: 52px; texto: Datos.prestamo.libre ? "Anotar pago" : "Cobrar"; icono: Datos.prestamo.libre ? Iconos.mas : Iconos.listo; tocado => { Acciones.tocar-cuota(Datos.prestamo.siguiente); } }
+            MasOpciones { texto: "Detalles"; icono: Iconos.dato; abierto <=> root.ver-detalles; }
+            if root.ver-detalles: Tarjeta { VerticalLayout {
+                padding: 16px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                Dato { nombre: "Interés"; valor: Datos.prestamo.tasa; }
+                Dato { nombre: "Plan"; valor: Datos.prestamo.plazo; }
+                if Datos.prestamo.notas != "": Nota { text: Datos.prestamo.notas; }
+            } }
+            if !Datos.prestamo.libre && Datos.prestamo.pagadas > 0 && Datos.prestamo.siguiente != 0: MasOpciones { texto: "Cuotas pagadas (" + Datos.prestamo.pagadas + ")"; icono: Iconos.listo; abierto <=> root.ver-pagadas; }
+            if !Datos.prestamo.libre: Rectangle {
+                border-radius: Tema.radio;
+                clip: true;
+                background: Tema.superficie;
+                VerticalLayout {
+                    for c in Datos.cuotas: Toque {
+                        property <bool> se-ve: c.estado != 1 || root.ver-pagadas || Datos.prestamo.siguiente == 0;
+                        visible: se-ve;
+                        height: se-ve ? 60px : 0px;
+                        activo: Datos.prestamo.abierto;
+                        accessible-role: button;
+                        accessible-label: "Cuota " + c.numero + ", " + c.monto + ", " + c.detalle;
+                        accessible-action-default => { self.tocado(); }
+                        tocado => { Acciones.tocar-cuota(c.numero); }
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 16px;
+                            spacing: 14px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 32px;
+                                    height: 32px;
+                                    border-radius: 16px;
+                                    background: c.estado == 1 ? Tema.bien : c.estado == 2 ? Tema.mal-suave : Tema.hundido;
+                                    if c.estado == 1: Icono { trazo: Iconos.listo; tono: Tema.superficie; lado: 18px; grosor: 2.6px; }
+                                    if c.estado != 1: Text { text: c.numero; color: c.estado == 2 ? Tema.mal : Tema.tinta; font-size: 14px; font-weight: 700; }
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                horizontal-stretch: 1;
+                                Text { text: c.fecha; color: Tema.tinta; font-size: 15px; font-weight: 600; }
+                                Text { text: c.detalle; color: c.estado == 2 ? Tema.mal : Tema.tenue; font-size: 13px; overflow: elide; }
+                            }
+                            Text { text: c.monto; color: c.estado == 1 ? Tema.tenue : Tema.tinta; font-size: 16px; font-weight: 700; vertical-alignment: center; }
+                            if Datos.prestamo.abierto: VerticalLayout { alignment: center; Icono { trazo: Iconos.adelante; tono: Tema.tenue; lado: 16px; } }
+                        }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linea; }
+                    }
+                }
+            }
+            if Datos.abonos.length > 0 && (Datos.prestamo.libre || root.ver-pagadas || Datos.prestamo.pagadas == 0): VerticalLayout {
+                Titulo { text: "Pagos"; }
+                for a in Datos.abonos: FilaDeMov { fila: a; borrable: Datos.prestamo.abierto; borrar => { Acciones.borrar-abono(a.id); } }
+            }
+        }
+
+        // ------------------------------------------------ ajustes
+        p-ajustes := Pagina {
+            abierta: root.abierto-ajustes;
+            titulo: "Ajustes";
+            margen-arriba: root.arriba;
+            margen-abajo: max(0px, root.teclado - barra.height);
+            width: 100%;
+            y: 0;
+            height: parent.height - barra.height;
+            cerrar => { root.volver(); }
+            if Datos.nube && Datos.cuenta == "": Tarjeta { VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                Titulo { text: "Tu cuenta"; }
+                Nota { text: "Recupera todo si cambias de celular."; }
+                Boton { texto: "Entrar o crear cuenta"; icono: Iconos.persona; abre: true; tocado => { root.abrir-cuenta(); } }
+            } }
+            if Datos.cuenta != "": Tarjeta { HorizontalLayout {
+                padding: 16px;
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 4px;
+                    Text { text: Datos.cuenta; color: Tema.tinta; font-size: 16px; font-weight: 600; overflow: elide; }
+                    Text { text: Datos.cuenta-estado; color: Datos.cuenta-mal ? Tema.mal : Tema.tenue; font-size: 13px; wrap: word-wrap; }
+                }
+                VerticalLayout { alignment: center; BotonIcono { icono: Iconos.renovar; nombre: "Guardar en la nube ahora"; tocado => { Acciones.sincronizar(); } } }
+            } }
+            Campo { nombre: "Nombre de tu negocio"; texto <=> root.a-negocio; cambiado => { Acciones.guardar-ajustes(); } }
+            Campo { nombre: "Interés por semana (%)"; tipo: decimal; texto <=> root.a-tasa; cambiado => { Acciones.guardar-ajustes(); } }
+            VerticalLayout {
+                spacing: 8px;
+                Text { text: "Colores"; color: Tema.tenue; font-size: 14px; font-weight: 500; }
+                Segmentos { opciones: ["Oscuro", "Claro", "Automático"]; elegido <=> root.a-tema; cambiado(i) => { Acciones.cambiar-tema(i); } }
+            }
+            Interruptor { nombre: "Recordarme los cobros"; detalle: "7:30, 11:00, 4:00 y 8:00 de la noche"; puesto <=> root.a-aviso; cambiado(si) => { Acciones.cambiar-aviso(si); } }
+            Interruptor { nombre: "Sonidos"; detalle: "Al cobrar y al prestar"; puesto <=> root.a-sonido; cambiado(si) => { Acciones.cambiar-sonido(si); } }
+            VerticalLayout {
+                spacing: 10px;
+                Titulo { text: "Tus datos"; }
+                Tarjeta { VerticalLayout {
+                    Renglon { icono: Iconos.descargar; texto: "Guardar una copia"; tocado => { Acciones.exportar(); } }
+                    Renglon { icono: Iconos.tabla; texto: "Exportar a Excel"; tocado => { Acciones.exportar-excel(); } }
+                    Renglon { icono: Iconos.cargar; texto: "Traer una copia"; ultimo: true; tocado => { Acciones.importar(); } }
+                } }
+            }
+            if Datos.respaldos.length > 0: MasOpciones { texto: "Volver a otro día"; icono: Iconos.reloj; abierto <=> root.ver-copias; }
+            if root.ver-copias: VerticalLayout {
+                for r[i] in Datos.respaldos: Toque {
+                    height: 48px;
+                    accessible-role: button;
+                    accessible-label: "Restaurar " + r;
+                    accessible-action-default => { self.tocado(); }
+                    tocado => { Acciones.restaurar(i); }
+                    HorizontalLayout {
+                        Text { text: r; color: Tema.tinta; font-size: 15px; vertical-alignment: center; horizontal-stretch: 1; }
+                        VerticalLayout { alignment: center; Icono { trazo: Iconos.renovar; tono: Tema.tenue; lado: 20px; } }
+                    }
+                    Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linea; }
+                }
+            }
+            if Datos.cuenta != "": Boton { texto: "Salir de mi cuenta"; icono: Iconos.salir; clase: 1; tocado => { Acciones.salir(); } }
+            Nota { text: "Préstamos S/U " + Datos.version + "\nHecho con Rust y Slint (slint.dev)."; font-size: 13px; }
+        }
+
+        // Siempre a la vista, también dentro de un cliente o un préstamo.
+        barra := Rectangle {
+            y: parent.height - self.height;
+            height: 62px + root.safe-area-insets.bottom;
+            background: Tema.superficie;
+            TouchArea { }
+            Rectangle { y: 0; height: 1px; background: Tema.linea; }
+            HorizontalLayout {
+                padding-bottom: root.safe-area-insets.bottom;
+                for p in [
+                    { nombre: "Inicio", icono: Iconos.inicio, va: 0 },
+                    { nombre: "Cobros", icono: Iconos.cobros, va: 1 },
+                    { nombre: "Clientes", icono: Iconos.clientes, va: 3 },
+                    { nombre: "Ajustes", icono: Iconos.ajustes, va: 5 },
+                ]: TouchArea {
+                    property <bool> puesta: p.va == root.seccion;
+                    horizontal-stretch: 1;
+                    accessible-role: tab;
+                    accessible-label: p.nombre;
+                    accessible-item-selected: puesta;
+                    accessible-action-default => { self.clicked(); }
+                    clicked => { foco.focus(); root.ir-a(p.va); }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 3px;
+                        HorizontalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 56px;
+                                height: 30px;
+                                border-radius: 15px;
+                                background: puesta ? Tema.acento-suave : transparent;
+                                animate background { duration: 150ms; }
+                                Icono { lado: 22px; trazo: p.icono; tono: puesta ? Tema.acento-letra : Tema.tenue; }
+                            }
+                        }
+                        Text { text: p.nombre; font-size: 12px; font-weight: puesta ? 700 : 500; color: puesta ? Tema.acento-letra : Tema.tenue; horizontal-alignment: center; }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------ cuenta
+        p-cuenta := Pagina {
+            abierta: root.abierto-cuenta;
+            titulo: "Tu cuenta";
+            margen-arriba: root.arriba;
+            margen-abajo: root.abajo;
+            width: 100%;
+            height: 100%;
+            cerrar => { root.volver(); }
+            BotonGoogle { activo: !root.n-ocupado; tocado => { foco.focus(); Acciones.entrar-google(); } }
+            if root.n-aviso != "" && !root.n-otro: Text { text: root.n-aviso; color: root.n-bien ? Tema.tinta : Tema.mal; font-size: 15px; wrap: word-wrap; }
+            MasOpciones { texto: "Usar otro correo"; icono: Iconos.mensaje; abierto <=> root.n-otro; }
+            if root.n-otro: Segmentos { opciones: ["Entrar", "Crear cuenta"]; elegido <=> root.n-modo; cambiado => { root.n-aviso = ""; } }
+            if root.n-otro: Campo { nombre: "Correo"; texto <=> root.n-correo; enfocado(y) => { p-cuenta.enfocar-en(y); } }
+            if root.n-otro: Campo { nombre: "Contraseña"; tipo: root.n-ver ? InputType.text : InputType.password; texto <=> root.n-clave; enfocado(y) => { p-cuenta.enfocar-en(y); } }
+            if root.n-otro: Interruptor { nombre: "Ver contraseña"; puesto <=> root.n-ver; }
+            if root.n-aviso != "" && root.n-otro: Text { text: root.n-aviso; color: root.n-bien ? Tema.tinta : Tema.mal; font-size: 15px; wrap: word-wrap; }
+            if root.n-otro: Boton {
+                height: 52px;
+                clase: 1;
+                texto: root.n-ocupado ? "Un momento…" : root.n-modo == 0 ? "Entrar" : "Crear cuenta";
+                activo: !root.n-ocupado;
+                tocado => { foco.focus(); Acciones.entrar(); }
+            }
+            if root.n-otro && root.n-modo == 0: Boton { texto: "Olvidé mi contraseña"; clase: 1; activo: !root.n-ocupado; tocado => { Acciones.olvide(); } }
+        }
+
+        // ------------------------------------------------ formulario de préstamo
+        p-form := Pagina {
+            abierta: root.form-prestamo;
+            titulo: root.f-modo == 0 ? "Nuevo préstamo" : root.f-modo == 1 ? "Editar préstamo" : "Refinanciar";
+            margen-arriba: root.arriba;
+            margen-abajo: root.abajo;
+            width: 100%;
+            height: 100%;
+            cerrar => { root.volver(); }
+            if root.f-modo != 0: Titulo { text: root.f-nombre; }
+            if root.f-modo == 0: VerticalLayout {
+                spacing: 8px;
+                Campo {
+                    nombre: "Cliente";
+                    sugerencia: "Escribe un nombre";
+                    texto <=> root.f-nombre;
+                    cambiado(t) => { root.f-cliente = 0; Acciones.buscar-cliente(t); }
+                }
+                if Datos.sugeridos.length > 0: Rectangle {
+                    VerticalLayout {
+                        for s in Datos.sugeridos: FilaDeCliente {
+                            fila: s;
+                            lados: 0px;
+                            tocado => { root.f-cliente = s.id; root.f-nombre = s.nombre; Acciones.buscar-cliente(""); foco.focus(); }
+                        }
+                    }
+                }
+                if root.f-cliente == 0 && root.f-nombre != "": VerticalLayout {
+                    spacing: 8px;
+                    Campo { sugerencia: "Teléfono (opcional)"; tipo: number; texto <=> root.f-telefono; }
+                }
+            }
+            Campo {
+                nombre: "Monto";
+                prefijo: "S/";
+                sugerencia: "0";
+                tipo: decimal;
+                texto <=> root.f-monto;
+                cambiado => { Acciones.simular(); }
+                enfocado(y) => { p-form.enfocar-en(y); }
+            }
+            if root.f-modo == 0: Segmentos { opciones: ["Con cuotas", "Pagos libres"]; elegido <=> root.f-libre; cambiado => { Acciones.simular(); } }
+            if root.f-libre == 0: Segmentos { opciones: ["Día", "Semana", "15 días", "30 días"]; elegido <=> root.f-frecuencia; cambiado => { Acciones.simular(); } }
+            if root.f-libre == 0: HorizontalLayout {
+                spacing: 8px;
+                Text { text: "Cuotas"; color: Tema.tinta; font-size: 16px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+                for paso in [-1, 1]: Toque {
+                    width: 52px;
+                    height: 52px;
+                    border-radius: 14px;
+                    background: Tema.hundido;
+                    accessible-role: button;
+                    accessible-label: paso < 0 ? "Una cuota menos" : "Una cuota más";
+                    accessible-action-default => { self.tocado(); }
+                    tocado => { root.f-cuotas = max(1, root.f-cuotas.to-float() + paso); Acciones.simular(); }
+                    Icono { trazo: paso < 0 ? Iconos.menos : Iconos.mas; lado: 20px; }
+                }
+                Campo { width: 84px; tipo: number; texto <=> root.f-cuotas; cambiado => { Acciones.simular(); } enfocado(y) => { p-form.enfocar-en(y); } }
+            }
+            MasOpciones { abierto <=> root.f-mas; }
+            if root.f-mas && root.f-libre == 1: Interruptor { nombre: "Tiene fecha límite"; puesto <=> root.f-limite; cambiado => { Acciones.simular(); } }
+            if root.f-mas && (root.f-libre == 0 || root.f-limite): CampoFecha {
+                nombre: root.f-libre == 1 ? "Fecha límite" : "Primera cuota";
+                texto <=> root.f-inicio;
+                mover(t, d) => { Acciones.mover-fecha(t, d) }
+                cambiado => { Acciones.simular(); }
+                enfocado(y) => { p-form.enfocar-en(y); }
+            }
+            if root.f-mas && root.f-libre == 0: VerticalLayout {
+                spacing: 8px;
+                Text { text: "Interés"; color: Tema.tenue; font-size: 14px; font-weight: 500; }
+                Segmentos { opciones: [Datos.vista.tasa, "Otro", "Sin interés"]; elegido <=> root.f-tasa-modo; cambiado => { Acciones.simular(); } }
+            }
+            if root.f-mas && root.f-libre == 1: Interruptor { nombre: "Cobrar interés"; puesto <=> root.f-interes; cambiado => { Acciones.simular(); } }
+            if root.f-mas && (root.f-libre == 0 ? root.f-tasa-modo == 1 : root.f-interes): Campo { sugerencia: "Interés total"; prefijo: "%"; tipo: decimal; texto <=> root.f-tasa; cambiado => { Acciones.simular(); } enfocado(y) => { p-form.enfocar-en(y); } }
+            if root.f-mas: Campo { sugerencia: "Nota"; texto <=> root.f-notas; enfocado(y) => { p-form.enfocar-en(y); } }
+            Rectangle {
+                border-radius: Tema.radio;
+                background: Tema.marca-fondo;
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 4px;
+                    if !Datos.vista.ok: Text { text: Datos.vista.mensaje; color: Tema.sobre-marca; font-size: 15px; wrap: word-wrap; }
+                    if Datos.vista.ok: Text { text: Datos.vista.plan; color: Tema.marca-tenue; font-size: 15px; }
+                    if Datos.vista.ok: Text { text: Datos.vista.cuota; color: Tema.sobre-marca; font-size: 34px; font-weight: 800; }
+                    if Datos.vista.ok: Text { text: Datos.vista.fechas; color: Tema.marca-tenue; font-size: 14px; wrap: word-wrap; }
+                    if Datos.vista.ok: Rectangle { height: 17px; Rectangle { height: 1px; background: #ffffff20; } }
+                    if Datos.vista.ok: HorizontalLayout {
+                        spacing: 8px;
+                        for x[i] in [{ n: "Capital", v: Datos.vista.capital }, { n: "Interés", v: Datos.vista.interes }, { n: "Total", v: Datos.vista.total }]: VerticalLayout {
+                            horizontal-stretch: 1;
+                            preferred-width: 0px;
+                            spacing: 2px;
+                            Text { text: x.n; color: Tema.marca-tenue; font-size: 13px; }
+                            Text { text: x.v; color: i == 1 ? Tema.menta : Tema.sobre-marca; font-size: 16px; font-weight: 700; overflow: elide; }
+                        }
+                    }
+                }
+            }
+            if Datos.vista.avisos != "": Nota { text: Datos.vista.avisos; }
+            Boton {
+                height: 54px;
+                icono: Iconos.listo;
+                texto: root.f-modo == 0 ? "Guardar préstamo" : root.f-modo == 1 ? "Guardar cambios" : "Refinanciar";
+                activo: Datos.vista.ok && root.f-nombre != "";
+                tocado => { Acciones.guardar-prestamo(); }
+            }
+        }
+
+        // ------------------------------------------------ formulario de cliente
+        p-cliente := Pagina {
+            abierta: root.form-cliente;
+            titulo: root.c-id == 0 ? "Nuevo cliente" : "Editar cliente";
+            margen-arriba: root.arriba;
+            margen-abajo: root.abajo;
+            width: 100%;
+            height: 100%;
+            cerrar => { root.volver(); }
+            Campo { nombre: "Nombre"; texto <=> root.c-nombre; enfocado(y) => { p-cliente.enfocar-en(y); } }
+            Campo { nombre: "Teléfono"; tipo: number; texto <=> root.c-telefono; enfocado(y) => { p-cliente.enfocar-en(y); } }
+            Campo { nombre: "DNI (opcional)"; tipo: number; texto <=> root.c-dni; enfocado(y) => { p-cliente.enfocar-en(y); } }
+            Campo { nombre: "Dirección (opcional)"; texto <=> root.c-ubicacion; enfocado(y) => { p-cliente.enfocar-en(y); } }
+            Campo { nombre: "Nota (opcional)"; texto <=> root.c-notas; enfocado(y) => { p-cliente.enfocar-en(y); } }
+            Boton { height: 54px; texto: "Guardar cliente"; icono: Iconos.listo; activo: root.c-nombre != ""; tocado => { Acciones.guardar-cliente(); } }
+        }
+
+        // ------------------------------------------------ hoja inferior
+        Rectangle {
+            visible: self.opacity > 0;
+            opacity: root.hoja ? 1 : 0;
+            animate opacity { duration: 180ms; }
+            background: #00000080;
+            TouchArea { clicked => { root.volver(); } }
+        }
+        panel := Rectangle {
+            property <length> pie: 48px + 14px + 16px + root.abajo;
+            property <length> alto: min(interior.preferred-height + pie, parent.height - root.arriba - 24px);
+            width: 100%;
+            height: alto + 30px;
+            y: root.hoja ? parent.height - alto : parent.height;
+            animate y { duration: 240ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+            visible: self.y < parent.height;
+            border-radius: 28px;
+            background: Tema.superficie;
+            TouchArea { }
+            h-desliza := Flickable {
+                y: 0;
+                width: 100%;
+                height: panel.alto - panel.pie;
+                content-width: self.width;
+                content-height: interior.preferred-height;
+                interior := VerticalLayout {
+                    width: h-desliza.width;
+                    alignment: start;
+                    padding: 20px;
+                    padding-top: 24px;
+                    padding-bottom: 4px;
+                    spacing: 14px;
+                    HorizontalLayout {
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 4px;
+                            Text { text: root.h-titulo; color: Tema.tinta; font-size: 22px; font-weight: 700; wrap: word-wrap; }
+                            if root.h-texto != "": Nota { text: root.h-texto; font-size: 15px; }
+                        }
+                        if root.h-enlaces: VerticalLayout { alignment: start; BotonIcono { icono: Iconos.mensaje; tono: Tema.acento; nombre: "Recordar por WhatsApp"; tocado => { root.h-recordar(); } } }
+                        if root.h-enlaces: VerticalLayout { alignment: start; Pastilla { texto: "Ver ›"; nombre: "Ver préstamo"; tocado => { root.h-ver(); } } }
+                    }
+                    if root.h-formas.length > 0: Segmentos { opciones: root.h-formas; elegido <=> root.h-forma; cambiado => { foco.focus(); Acciones.calcular-hoja(); } }
+                    if root.h-pide-monto != "": Campo { nombre: root.h-pide-monto; prefijo: "S/"; sugerencia: "0"; tipo: decimal; texto <=> root.h-monto; cambiado => { Acciones.calcular-hoja(); } }
+                    if !root.h-enlaces && root.h-opcion != "": Interruptor { nombre: root.h-opcion; detalle: root.h-opcion-detalle; puesto <=> root.h-opcion-puesta; cambiado => { Acciones.calcular-hoja(); } }
+                    if root.h-pide-fecha2 != "": VerticalLayout {
+                        spacing: 8px;
+                        CampoFecha { nombre: root.h-pide-fecha2; texto <=> root.h-fecha2; mover(t, d) => { Acciones.mover-fecha(t, d) } cambiado => { Acciones.calcular-hoja(); } }
+                        if root.h-pide-fecha != "Hasta": HorizontalLayout {
+                            spacing: 6px;
+                            for d in [{ n: "Mañana", v: 1 }, { n: "3 días", v: 3 }, { n: "1 sem.", v: 7 }, { n: "15 días", v: 15 }]: Toque {
+                                horizontal-stretch: 1;
+                                height: 40px;
+                                border-radius: 13px;
+                                background: Tema.hundido;
+                                accessible-role: button;
+                                accessible-label: d.n;
+                                accessible-action-default => { self.tocado(); }
+                                tocado => { root.h-fecha2 = Acciones.desde-hoy(d.v); Acciones.calcular-hoja(); }
+                                Text { text: d.n; color: Tema.tinta; font-size: 14px; font-weight: 600; }
+                            }
+                        }
+                    }
+                    if root.h-resumen != "": Rectangle {
+                        border-radius: 14px;
+                        background: Tema.fondo;
+                        VerticalLayout { padding: 14px; Text { text: root.h-resumen; color: Tema.tinta; font-size: 15px; font-weight: 500; wrap: word-wrap; } }
+                    }
+                    if root.h-hay-mas: MasOpciones { abierto <=> root.h-mas; }
+                    if root.h-mas && root.h-pide-fecha != "": CampoFecha { nombre: root.h-pide-fecha; texto <=> root.h-fecha; mover(t, d) => { Acciones.mover-fecha(t, d) } cambiado => { Acciones.calcular-hoja(); } }
+                    if root.h-mas && root.h-enlaces && root.h-opcion != "": Interruptor { nombre: root.h-opcion; detalle: root.h-opcion-detalle; puesto <=> root.h-opcion-puesta; cambiado => { Acciones.calcular-hoja(); } }
+                    if root.h-mas && root.h-pide-recargo != "": Campo { nombre: root.h-pide-recargo; prefijo: "S/"; sugerencia: "0"; tipo: decimal; texto <=> root.h-recargo; cambiado => { Acciones.calcular-hoja(); } }
+                    if root.h-mas && root.h-pide-nota != "": Campo { nombre: root.h-pide-nota; texto <=> root.h-nota; }
+                    if root.h-error != "": Text { text: root.h-error; color: Tema.mal; font-size: 15px; font-weight: 600; wrap: word-wrap; }
+                }
+            }
+            HorizontalLayout {
+                x: 20px;
+                y: panel.alto - panel.pie + 14px;
+                width: parent.width - 40px;
+                height: 48px;
+                spacing: 10px;
+                Boton { texto: "Cancelar"; clase: 1; tocado => { root.volver(); } }
+                Boton { horizontal-stretch: 1; texto: root.h-boton; clase: root.h-peligro ? 2 : 0; tocado => { Acciones.aceptar-hoja(); } }
+            }
+        }
+
+        // ------------------------------------------------ más opciones
+        Rectangle {
+            visible: self.opacity > 0;
+            opacity: root.menu != 0 ? 1 : 0;
+            animate opacity { duration: 180ms; }
+            background: #00000080;
+            TouchArea { clicked => { root.menu = 0; } }
+        }
+        Rectangle {
+            width: 100%;
+            height: opciones.preferred-height + 30px;
+            y: root.menu != 0 ? parent.height - opciones.preferred-height : parent.height;
+            animate y { duration: 220ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+            visible: self.y < parent.height;
+            border-radius: 28px;
+            background: Tema.superficie;
+            TouchArea { }
+            opciones := VerticalLayout {
+                y: 0;
+                width: 100%;
+                height: self.preferred-height;
+                padding: 8px;
+                padding-top: 14px;
+                padding-bottom: 10px + root.abajo;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    height: 48px;
+                    Titulo { text: ["", "", "Este préstamo", "Este cliente", "Tu ganancia", "Mostrar préstamos", "Mostrar en el historial", "Ver ganancias por"][root.menu-visto]; vertical-alignment: center; horizontal-stretch: 1; }
+                    BotonIcono { icono: Iconos.cerrar; nombre: "Cerrar"; tono: Tema.tenue; tocado => { root.menu = 0; } }
+                }
+                if root.menu-visto == 7: VerticalLayout {
+                    for o[i] in [{ t: "Semana", c: Iconos.lista }, { t: "Mes", c: Iconos.cobros }, { t: "Año", c: Iconos.capital }, { t: "Elegir días", c: Iconos.editar }]: Opcion {
+                        icono: o.c;
+                        texto: o.t;
+                        elegida: i == Datos.periodo;
+                        tocado => { root.menu = 0; Acciones.elegir-periodo(i); }
+                    }
+                }
+                if root.menu-visto == 2 && Datos.prestamo.siguiente != 0 && !Datos.prestamo.libre: Opcion { icono: Iconos.mas; texto: "Abonar otro monto"; tocado => { root.menu = 0; Acciones.abonar(); } }
+                if root.menu-visto == 2: Opcion { icono: Iconos.mensaje; texto: "Enviar su cuenta"; tocado => { root.menu = 0; Acciones.estado-de-cuenta(); } }
+                if root.menu-visto == 2 && Datos.prestamo.abierto: Opcion { icono: Iconos.editar; texto: "Editar"; tocado => { root.menu = 0; Acciones.editar-prestamo(); } }
+                if root.menu-visto == 2 && Datos.prestamo.siguiente != 0 && !Datos.prestamo.sin-cobros && !Datos.prestamo.libre: Opcion { icono: Iconos.renovar; texto: "Refinanciar"; tocado => { root.menu = 0; Acciones.refinanciar(); } }
+                if root.menu-visto == 2 && Datos.prestamo.abierto && Datos.prestamo.sin-cobros: Opcion { icono: Iconos.borrar; texto: "Borrar"; peligro: true; tocado => { root.menu = 0; Acciones.borrar-prestamo(); } }
+
+                if root.menu-visto == 3 && Datos.cliente.telefono != "": Opcion { icono: Iconos.mensaje; texto: "WhatsApp " + Datos.cliente.telefono; tocado => { root.menu = 0; Acciones.escribir-cliente(); } }
+                if root.menu-visto == 3: Opcion { icono: Iconos.editar; texto: "Ver y editar datos"; tocado => { root.menu = 0; Acciones.editar-cliente(); } }
+                if root.menu-visto == 3 && Datos.cliente.sin-prestamos: Opcion { icono: Iconos.borrar; texto: "Borrar"; peligro: true; tocado => { root.menu = 0; Acciones.borrar-cliente(); } }
+
+                if root.menu-visto == 4: Opcion { icono: Iconos.baja; texto: "Pasar ganancia a capital"; activo: Datos.dinero.hay-ganancia; tocado => { root.menu = 0; Acciones.ganancia-a-capital(); } }
+                if root.menu-visto == 4: Opcion { icono: Iconos.sube; texto: "Sacar ganancia"; activo: Datos.dinero.hay-ganancia; tocado => { root.menu = 0; Acciones.sacar-ganancia(); } }
+
+                if root.menu-visto == 6: VerticalLayout {
+                    for o[i] in [{ t: "Todo", c: Iconos.lista }, { t: "Cobros", c: Iconos.cobros }, { t: "Préstamos", c: Iconos.prestamos }, { t: "Capital", c: Iconos.capital }]: Opcion {
+                        icono: o.c;
+                        texto: o.t;
+                        elegida: i == root.filtro-historial;
+                        tocado => { root.menu = 0; root.filtro-historial = i; Acciones.filtrar-historial(i); }
+                    }
+                }
+                if root.menu-visto == 5: VerticalLayout {
+                    for o[i] in [{ t: "Activos", c: Iconos.prestamos }, { t: "Atrasados", c: Iconos.alerta }, { t: "Pagados", c: Iconos.listo }, { t: "Todos", c: Iconos.lista }]: Opcion {
+                        icono: o.c;
+                        texto: o.t;
+                        elegida: i == root.filtro-prestamo;
+                        tocado => { root.menu = 0; root.filtro-prestamo = i; Acciones.filtrar-prestamos(root.buscar-prestamo, i); }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------ aviso
+        Rectangle {
+            // Pequeño y arriba: no tapa montos ni botones.
+            width: min(parent.width - 32px, linea.preferred-width);
+            height: max(40px, mensaje.preferred-height + 18px);
+            x: (parent.width - self.width) / 2;
+            y: root.arriba + (root.aviso-visible ? 8px : -8px);
+            animate y { duration: 160ms; easing: ease-out; }
+            opacity: root.aviso-visible ? 1 : 0;
+            visible: self.opacity > 0;
+            animate opacity { duration: 160ms; }
+            border-radius: 20px;
+            background: Tema.oscuro ? #f2f4f5 : #1a1d20;
+            linea := HorizontalLayout {
+                padding-left: 16px;
+                padding-right: root.aviso-deshacer ? 4px : 16px;
+                spacing: 8px;
+                mensaje := Text { text: root.aviso-texto; color: Tema.oscuro ? #1a1d20 : white; font-size: 14px; font-weight: 500; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+                if root.aviso-deshacer: VerticalLayout {
+                    alignment: center;
+                    TouchArea {
+                        height: 40px;
+                        accessible-role: button;
+                        accessible-label: "Deshacer";
+                        accessible-action-default => { self.clicked(); }
+                        clicked => { root.aviso-visible = false; Acciones.deshacer(); }
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            Text { text: "Deshacer"; color: Tema.oscuro ? #086444 : Tema.menta; font-size: 15px; font-weight: 700; vertical-alignment: center; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,34 +1,20 @@
 # Préstamos S/U
 
-Sistema de gestión de préstamos. Este repositorio contiene **dos sistemas
-independientes** que comparten la misma lógica de cálculo:
+App nativa de Android, hecha en Rust, para llevar tus préstamos: a quién le prestaste, cuánto te
+falta cobrar y cuánto has ganado. Funciona sin internet, con los datos dentro del teléfono.
 
-| Carpeta | Qué es | Dónde corre |
-|---|---|---|
-| `sistema-local/` | Sistema completo con servidor local y base de datos SQLite | En tu computadora, con `INICIAR.bat` |
-| `docs/` | Versión PWA para celular (instalable, offline, con login) | En tu teléfono, publicada con GitHub Pages |
+- **Préstamos** con cuotas por día, semana, 15 o 30 días, o con pagos libres, con o sin interés.
+  Siempre se ve el capital, el interés y el total.
+- **Cobros** completos o por partes, aplazar una fecha, abonar y deshacer. Lo de hoy, aparte.
+- **Dinero**: capital prestado y libre, ganancias por semana, mes, año o los días que elijas, e
+  historial de todo lo que entró y salió.
+- **Clientes** con sus préstamos activos y los culminados por separado.
+- **Recordatorios** en la mañana, y durante el día solo si falta cobrar.
+- **Cuenta opcional**: con Google o con un correo, los datos se guardan solos en la nube y
+  vuelven al cambiar de celular.
+- Copias de seguridad y exportación a Excel.
 
-## Datos
+El código y las instrucciones para crear el APK están en [app/](app/README.md).
 
-**Ninguna base de datos se sube a este repositorio.** Todo lo que está en
-`datos/` (clientes, teléfonos, préstamos) queda en tu computadora o en tu
-teléfono, nunca en internet.
-
-- En la computadora: `sistema-local/datos/prestamos.db`
-- En el celular: dentro del navegador de ese dispositivo, separado por usuario
-
-Para llevar tus datos de la computadora al celular existe un **archivo de
-migración** que se genera y se importa a mano. Ese archivo tampoco se sube.
-
-## Sistema local (computadora)
-
-```
-cd sistema-local
-INICIAR.bat
-```
-
-Requisito: Node.js 22 o superior.
-
-## PWA (celular)
-
-Ver [docs/README.md](docs/README.md).
+**En este repositorio no hay datos de clientes.** Viven en tu teléfono y, si creas una cuenta, en
+tu proyecto de Firebase.
