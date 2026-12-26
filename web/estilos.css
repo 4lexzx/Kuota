@@ -35,12 +35,15 @@ a { color: var(--menta); }
 .boton.claro { background: #fff; color: var(--marca-honda); }
 .boton.claro:hover { background: var(--marca-tenue); }
 
-/* Movimiento: lo visible entra al abrir y el resto, al bajar. Sin soporte del
-   navegador o con las animaciones apagadas, todo queda en su sitio. */
+/* Movimiento: la portada entra al abrir y el resto, al llegar a él. Sin
+   JavaScript o con las animaciones apagadas, todo está a la vista. */
 @property --parte { syntax: "<percentage>"; inherits: true; initial-value: 80%; }
 @keyframes subir { from { opacity: 0; transform: translateY(28px); } }
 /* En la portada nada empieza oculto: en un celular lento se vería vacía. */
 @keyframes entrar { from { transform: translateY(22px); } }
+@keyframes llegar { from { opacity: 0; transform: translateY(36px); } }
+@keyframes llegar-celular { from { opacity: 0; transform: translateY(90px) scale(.94); } }
+@keyframes llegar-lado { from { opacity: 0; transform: translateX(80px); } }
 @keyframes asomar { from { transform: translateY(90px); } }
 @media (prefers-reduced-motion: no-preference) {
   .portada h1, .portada .texto > p, .portada .texto .boton, .portada small { animation: entrar .7s cubic-bezier(.2, 0, 0, 1) both; }
@@ -54,15 +57,12 @@ a { color: var(--menta); }
   .tira .celular { transition: transform .3s cubic-bezier(.2, 0, 0, 1); }
   .tira li:hover .celular { transform: translateY(-8px); }
   details[open] p { animation: subir .3s ease-out; }
-  @supports (animation-timeline: view()) {
-    /* Solo se mueven, nunca se ocultan: algo alto, como las capturas, en un
-       celular tardaba en verse hasta que entraba entero. */
-    h2, .apartado .texto > p, .apartado li, .ejemplo, .dos > div, .pasos li, .instalar .boton, .lista {
-      animation: entrar linear both; animation-timeline: view(); animation-range: entry 0% entry 60%;
-    }
-    /* Terminan quietas y sin escala: moverlas medio píxel las ablanda. */
-    .par .celular { animation: asomar linear backwards; animation-timeline: view(); animation-range: entry 0% entry 70%; }
-  }
+  /* Al bajar: pagina.js pone .espera a lo que aún no se ve y .llega cuando
+     entra en pantalla. Al terminar quita las dos y queda quieto y nítido. */
+  .espera { opacity: 0; }
+  .llega { animation: llegar .75s cubic-bezier(.16, 1, .3, 1) both; }
+  .celular.llega { animation-name: llegar-celular; animation-duration: .95s; }
+  .tira li.llega { animation-name: llegar-lado; animation-duration: .85s; }
 }
 
 /* Celular */
